@@ -31,7 +31,7 @@ pub enum Kind {
 }
 
 /// A single lexical token with its source position.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Token {
     /// Byte offset of the first character.
     pub start: usize,
@@ -71,21 +71,91 @@ impl Token {
     }
 }
 
-fn is_ident_start(c: char) -> bool {
-    c.is_alphabetic() || c == '.' || c == '_'
-}
-
-fn is_ident_continue(c: char) -> bool {
-    c.is_alphanumeric() || c == '.' || c == '_'
-}
-
-fn advance(ch: char, line: &mut i32, col: &mut i32) {
-    if ch == '\n' {
-        *line += 1;
-        *col = 1;
+/// Number of bytes in the UTF-8 character whose lead byte is `b`.
+///
+/// Callers only pass a lead byte from a valid `&str`, so this does not validate
+/// the sequence.
+#[inline]
+fn utf8_char_len(b: u8) -> usize {
+    if b < 0x80 {
+        1
+    } else if b >> 5 == 0b110 {
+        2
+    } else if b >> 4 == 0b1110 {
+        3
     } else {
-        *col += 1;
+        4
     }
+}
+
+/// `char::is_whitespace` restricted to ASCII, including `\v`, which
+/// `u8::is_ascii_whitespace` omits.
+#[inline]
+fn is_ascii_space(b: u8) -> bool {
+    matches!(b, b' ' | b'\t' | b'\n' | b'\r' | 0x0b | 0x0c)
+}
+
+/// Advance a 1-based line/column pair over `bytes`, counting characters (lead
+/// bytes) rather than bytes.
+#[inline]
+fn advance_bytes(bytes: &[u8], line: &mut i32, col: &mut i32) {
+    for &b in bytes {
+        if b == b'\n' {
+            *line += 1;
+            *col = 1;
+        } else if b & 0xC0 != 0x80 {
+            *col += 1;
+        }
+    }
+}
+
+/// Exclusive end byte offset of the R raw string starting at `start`.
+///
+/// All delimiters are ASCII, so scanning bytes cannot confuse them with the
+/// continuation bytes of a multi-byte character.
+fn raw_string_end_bytes(bytes: &[u8], start: usize) -> Option<usize> {
+    let n = bytes.len();
+    if start + 1 >= n {
+        return None;
+    }
+    let quote = bytes[start + 1];
+    if quote != b'"' && quote != b'\'' {
+        return None;
+    }
+    let mut k = start + 2;
+    let mut dashes = 0usize;
+    while k < n && bytes[k] == b'-' {
+        dashes += 1;
+        k += 1;
+    }
+    if k >= n {
+        return None;
+    }
+    let close = match bytes[k] {
+        b'(' => b')',
+        b'[' => b']',
+        b'{' => b'}',
+        _ => return None,
+    };
+    let mut m = k + 1;
+    while m < n {
+        if bytes[m] == close {
+            let mut p = m + 1;
+            let mut matched = true;
+            for _ in 0..dashes {
+                if p >= n || bytes[p] != b'-' {
+                    matched = false;
+                    break;
+                }
+                p += 1;
+            }
+            if matched && p < n && bytes[p] == quote {
+                return Some(p + 1);
+            }
+        }
+        m += 1;
+    }
+    Some(n)
 }
 
 /// Exclusive end index of the R raw string starting at `start`.
@@ -138,95 +208,103 @@ pub fn raw_string_end(chars: &[char], start: usize) -> Option<usize> {
     Some(n)
 }
 
-fn number_end(chars: &[char], start: usize) -> usize {
-    let n = chars.len();
-    if chars[start] == '0' && start + 1 < n && (chars[start + 1] == 'x' || chars[start + 1] == 'X')
+fn number_end_bytes(bytes: &[u8], start: usize) -> usize {
+    let n = bytes.len();
+    if bytes[start] == b'0'
+        && start + 1 < n
+        && (bytes[start + 1] == b'x' || bytes[start + 1] == b'X')
     {
         let mut j = start + 2;
-        while j < n && chars[j].is_ascii_hexdigit() {
+        while j < n && bytes[j].is_ascii_hexdigit() {
             j += 1;
         }
-        if j < n && (chars[j] == 'L' || chars[j] == 'l' || chars[j] == 'i') {
+        if j < n && matches!(bytes[j], b'L' | b'l' | b'i') {
             j += 1;
         }
         return j;
     }
 
     let mut j = start;
-    while j < n && chars[j].is_ascii_digit() {
+    while j < n && bytes[j].is_ascii_digit() {
         j += 1;
     }
-    if j < n && chars[j] == '.' {
+    if j < n && bytes[j] == b'.' {
         j += 1;
-        while j < n && chars[j].is_ascii_digit() {
+        while j < n && bytes[j].is_ascii_digit() {
             j += 1;
         }
     }
-    if j < n && (chars[j] == 'e' || chars[j] == 'E') {
+    if j < n && (bytes[j] == b'e' || bytes[j] == b'E') {
         let mut k = j + 1;
-        if k < n && (chars[k] == '+' || chars[k] == '-') {
+        if k < n && (bytes[k] == b'+' || bytes[k] == b'-') {
             k += 1;
         }
-        if k < n && chars[k].is_ascii_digit() {
-            while k < n && chars[k].is_ascii_digit() {
+        if k < n && bytes[k].is_ascii_digit() {
+            while k < n && bytes[k].is_ascii_digit() {
                 k += 1;
             }
             j = k;
         }
     }
-    if j < n && (chars[j] == 'L' || chars[j] == 'l' || chars[j] == 'i') {
+    if j < n && matches!(bytes[j], b'L' | b'l' | b'i') {
         j += 1;
     }
     j
 }
 
-fn op_end(chars: &[char], start: usize) -> usize {
-    let n = chars.len();
-    let at = |k: usize| -> char {
+fn op_end_bytes(bytes: &[u8], start: usize) -> usize {
+    let n = bytes.len();
+    let at = |k: usize| -> u8 {
         if k < n {
-            chars[k]
+            bytes[k]
         } else {
-            '\0'
+            0
         }
     };
-    let c = chars[start];
+    let b = bytes[start];
+
+    // A non-ASCII character is a single-character operator; make sure the
+    // token covers the whole UTF-8 sequence instead of splitting it.
+    if b >= 0x80 {
+        return start + utf8_char_len(b);
+    }
 
     // `%...%` user operators (`%>%`, `%in%`, `%||%`, ...).
-    if c == '%' {
+    if b == b'%' {
         let mut j = start + 1;
-        while j < n && chars[j] != '%' && chars[j] != '\n' {
+        while j < n && bytes[j] != b'%' && bytes[j] != b'\n' {
             j += 1;
         }
-        if j < n && chars[j] == '%' {
+        if j < n && bytes[j] == b'%' {
             return j + 1;
         }
         return start + 1;
     }
 
     let three = matches!(
-        (c, at(start + 1), at(start + 2)),
-        ('<', '<', '-') | ('-', '>', '>') | (':', ':', ':')
+        (b, at(start + 1), at(start + 2)),
+        (b'<', b'<', b'-') | (b'-', b'>', b'>') | (b':', b':', b':')
     );
     if three {
         return start + 3;
     }
 
     let two = matches!(
-        (c, at(start + 1)),
-        ('<', '-')
-            | ('-', '>')
-            | (':', ':')
-            | (':', '=')
-            | ('=', '=')
-            | ('!', '=')
-            | ('<', '=')
-            | ('>', '=')
-            | ('&', '&')
-            | ('|', '|')
-            | ('|', '>')
-            | ('*', '*')
-            | ('=', '>')
-            | ('^', '^')
+        (b, at(start + 1)),
+        (b'<', b'-')
+            | (b'-', b'>')
+            | (b':', b':')
+            | (b':', b'=')
+            | (b'=', b'=')
+            | (b'!', b'=')
+            | (b'<', b'=')
+            | (b'>', b'=')
+            | (b'&', b'&')
+            | (b'|', b'|')
+            | (b'|', b'>')
+            | (b'*', b'*')
+            | (b'=', b'>')
+            | (b'^', b'^')
     );
     if two {
         return start + 2;
@@ -235,30 +313,67 @@ fn op_end(chars: &[char], start: usize) -> usize {
     start + 1
 }
 
-#[allow(clippy::too_many_arguments)]
+#[inline]
+fn is_ident_start_byte(text: &str, bytes: &[u8], i: usize) -> bool {
+    let b = bytes[i];
+    if b < 0x80 {
+        b.is_ascii_alphabetic() || b == b'.' || b == b'_'
+    } else {
+        text[i..].chars().next().unwrap().is_alphabetic()
+    }
+}
+
+/// Exclusive end byte offset of the identifier starting at `start`.
+fn ident_end_bytes(text: &str, bytes: &[u8], start: usize) -> usize {
+    let n = bytes.len();
+    let mut j = start + utf8_char_len(bytes[start]);
+    while j < n {
+        let b = bytes[j];
+        if b < 0x80 {
+            if b.is_ascii_alphanumeric() || b == b'.' || b == b'_' {
+                j += 1;
+            } else {
+                break;
+            }
+        } else {
+            let c = text[j..].chars().next().unwrap();
+            if c.is_alphanumeric() || c == '.' || c == '_' {
+                j += c.len_utf8();
+            } else {
+                break;
+            }
+        }
+    }
+    j
+}
+
 fn push_token(
     out: &mut Vec<Token>,
-    chars: &[char],
-    bytes: &[usize],
-    src_len: usize,
+    bytes: &[u8],
+    start: usize,
+    end: usize,
     kind: Kind,
-    from: usize,
-    to: usize,
     line: &mut i32,
     col: &mut i32,
 ) {
     let line1 = *line;
     let col1 = *col;
-    let mut line2 = *line;
-    let mut col2 = *col;
-    for ch in chars.iter().take(to).skip(from) {
-        line2 = *line;
-        col2 = *col;
-        advance(*ch, line, col);
+    let mut line2 = line1;
+    let mut col2 = col1;
+    for &b in &bytes[start..end] {
+        if b == b'\n' {
+            line2 = *line;
+            col2 = *col;
+            *line += 1;
+            *col = 1;
+        } else if b & 0xC0 != 0x80 {
+            line2 = *line;
+            col2 = *col;
+            *col += 1;
+        }
     }
-    let end = if to < bytes.len() { bytes[to] } else { src_len };
     out.push(Token {
-        start: bytes[from],
+        start,
         end,
         line1,
         col1,
@@ -273,171 +388,116 @@ fn push_token(
 /// Whitespace is dropped; comments are kept as [`Kind::Comment`] tokens so that
 /// callers can decide whether to skip them.
 pub fn tokenize(text: &str) -> Vec<Token> {
-    let chars: Vec<char> = text.chars().collect();
-    let bytes: Vec<usize> = text.char_indices().map(|(idx, _)| idx).collect();
-    let n = chars.len();
-    let src_len = text.len();
+    let bytes = text.as_bytes();
+    let n = bytes.len();
     let mut out: Vec<Token> = Vec::new();
     let mut line = 1i32;
     let mut col = 1i32;
     let mut i = 0usize;
 
     while i < n {
-        let c = chars[i];
+        let b = bytes[i];
 
-        if c.is_whitespace() {
-            advance(c, &mut line, &mut col);
+        if is_ascii_space(b) {
+            advance_bytes(&bytes[i..i + 1], &mut line, &mut col);
             i += 1;
             continue;
         }
+        if b >= 0x80 {
+            let c = text[i..].chars().next().unwrap();
+            if c.is_whitespace() {
+                let len = c.len_utf8();
+                advance_bytes(&bytes[i..i + len], &mut line, &mut col);
+                i += len;
+                continue;
+            }
+        }
 
-        if c == '#' {
+        if b == b'#' {
             let mut j = i;
-            while j < n && chars[j] != '\n' {
+            while j < n && bytes[j] != b'\n' {
                 j += 1;
             }
-            push_token(
-                &mut out,
-                &chars,
-                &bytes,
-                src_len,
-                Kind::Comment,
-                i,
-                j,
-                &mut line,
-                &mut col,
-            );
+            push_token(&mut out, bytes, i, j, Kind::Comment, &mut line, &mut col);
             i = j;
             continue;
         }
 
-        if (c == 'r' || c == 'R') && i + 1 < n && (chars[i + 1] == '"' || chars[i + 1] == '\'') {
-            if let Some(end) = raw_string_end(&chars, i) {
-                push_token(
-                    &mut out,
-                    &chars,
-                    &bytes,
-                    src_len,
-                    Kind::RawStr,
-                    i,
-                    end,
-                    &mut line,
-                    &mut col,
-                );
+        if (b == b'r' || b == b'R') && i + 1 < n && (bytes[i + 1] == b'"' || bytes[i + 1] == b'\'')
+        {
+            if let Some(end) = raw_string_end_bytes(bytes, i) {
+                push_token(&mut out, bytes, i, end, Kind::RawStr, &mut line, &mut col);
                 i = end;
                 continue;
             }
         }
 
-        if c == '"' || c == '\'' {
+        if b == b'"' || b == b'\'' {
+            let quote = b;
             let mut j = i + 1;
             while j < n {
-                if chars[j] == '\\' {
-                    j += 2;
+                let bj = bytes[j];
+                if bj == b'\\' {
+                    // Skip the escaped character, which may be multi-byte.
+                    j += 1;
+                    if j < n {
+                        j += utf8_char_len(bytes[j]);
+                    }
                     continue;
                 }
-                if chars[j] == c {
+                if bj == quote {
                     j += 1;
                     break;
                 }
                 j += 1;
             }
             let end = j.min(n);
-            push_token(
-                &mut out,
-                &chars,
-                &bytes,
-                src_len,
-                Kind::Str,
-                i,
-                end,
-                &mut line,
-                &mut col,
-            );
+            push_token(&mut out, bytes, i, end, Kind::Str, &mut line, &mut col);
             i = end;
             continue;
         }
 
-        if c == '`' {
+        if b == b'`' {
             let mut j = i + 1;
             while j < n {
-                if chars[j] == '\\' {
-                    j += 2;
+                let bj = bytes[j];
+                if bj == b'\\' {
+                    j += 1;
+                    if j < n {
+                        j += utf8_char_len(bytes[j]);
+                    }
                     continue;
                 }
-                if chars[j] == '`' {
+                if bj == b'`' {
                     j += 1;
                     break;
                 }
                 j += 1;
             }
             let end = j.min(n);
-            push_token(
-                &mut out,
-                &chars,
-                &bytes,
-                src_len,
-                Kind::Backtick,
-                i,
-                end,
-                &mut line,
-                &mut col,
-            );
+            push_token(&mut out, bytes, i, end, Kind::Backtick, &mut line, &mut col);
             i = end;
             continue;
         }
 
         let number_start =
-            c.is_ascii_digit() || (c == '.' && i + 1 < n && chars[i + 1].is_ascii_digit());
+            b.is_ascii_digit() || (b == b'.' && i + 1 < n && bytes[i + 1].is_ascii_digit());
         if number_start {
-            let end = number_end(&chars, i);
-            push_token(
-                &mut out,
-                &chars,
-                &bytes,
-                src_len,
-                Kind::Num,
-                i,
-                end,
-                &mut line,
-                &mut col,
-            );
+            let end = number_end_bytes(bytes, i);
+            push_token(&mut out, bytes, i, end, Kind::Num, &mut line, &mut col);
             i = end;
             continue;
         }
 
-        if is_ident_start(c) {
-            let mut j = i + 1;
-            while j < n && is_ident_continue(chars[j]) {
-                j += 1;
-            }
-            push_token(
-                &mut out,
-                &chars,
-                &bytes,
-                src_len,
-                Kind::Ident,
-                i,
-                j,
-                &mut line,
-                &mut col,
-            );
-            i = j;
+        if is_ident_start_byte(text, bytes, i) {
+            let end = ident_end_bytes(text, bytes, i);
+            push_token(&mut out, bytes, i, end, Kind::Ident, &mut line, &mut col);
+            i = end;
             continue;
         }
 
-        let end = op_end(&chars, i);
-        push_token(
-            &mut out,
-            &chars,
-            &bytes,
-            src_len,
-            Kind::Op,
-            i,
-            end,
-            &mut line,
-            &mut col,
-        );
+        let end = op_end_bytes(bytes, i);
+        push_token(&mut out, bytes, i, end, Kind::Op, &mut line, &mut col);
         i = end;
     }
 
@@ -549,41 +609,163 @@ pub fn trim_ws(s: &str) -> &str {
 }
 
 /// `gsub("^[`\"']|[`\"']$", "", s)`: strip one pair of surrounding quotes.
-pub fn strip_name(s: &str) -> String {
-    let chars: Vec<char> = s.chars().collect();
-    if chars.len() < 2 {
-        return s.to_string();
-    }
-    let first = chars[0];
-    let last = chars[chars.len() - 1];
-    let is_quote = |c: char| c == '`' || c == '"' || c == '\'';
-    if is_quote(first) && is_quote(last) {
-        chars[1..chars.len() - 1].iter().collect()
+///
+/// The quotes are ASCII, so this can look at the first and last byte instead of
+/// collecting the whole name into a `Vec<char>`. The returned slice is always a
+/// valid `&str`: when it is shortened, both removed bytes are ASCII quotes, so
+/// the new boundaries stay on character boundaries.
+pub fn strip_name_ref(s: &str) -> &str {
+    let bytes = s.as_bytes();
+    let is_quote = |b: u8| b == b'`' || b == b'"' || b == b'\'';
+    if bytes.len() >= 2 && is_quote(bytes[0]) && is_quote(bytes[bytes.len() - 1]) {
+        &s[1..s.len() - 1]
     } else {
-        s.to_string()
+        s
     }
+}
+
+/// Owning version of [`strip_name_ref`].
+pub fn strip_name(s: &str) -> String {
+    strip_name_ref(s).to_string()
 }
 
 /// Replace every `\s*\n\s*` run with a single space, like
 /// `gsub("\\s*\n\\s*", " ", x)`.
 pub fn collapse_newlines(s: &str) -> String {
-    let chars: Vec<char> = s.chars().collect();
-    let mut out = String::new();
-    let mut i = 0usize;
-    while i < chars.len() {
-        if chars[i] == '\n' {
-            while out.ends_with(' ') || out.ends_with('\t') || out.ends_with('\r') {
+    // Most defaults are single-line; avoid both the scan and the allocation.
+    if !s.contains('\n') {
+        return s.to_string();
+    }
+
+    let mut out = String::with_capacity(s.len());
+    let mut chars = s.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if ch == '\n' {
+            // The characters removed by `\s*` before a newline are ASCII, so
+            // inspecting the last byte is enough (and cheaper than `pop`ing
+            // until a char comparison fails).
+            while matches!(out.as_bytes().last(), Some(b' ' | b'\t' | b'\r')) {
                 out.pop();
             }
             out.push(' ');
-            i += 1;
-            while i < chars.len() && matches!(chars[i], ' ' | '\t' | '\r') {
-                i += 1;
+            while matches!(chars.peek().copied(), Some(' ' | '\t' | '\r')) {
+                chars.next();
             }
         } else {
-            out.push(chars[i]);
-            i += 1;
+            out.push(ch);
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{collapse_newlines, strip_name, strip_name_ref, tokenize, Kind, Token};
+
+    fn kinds(src: &str) -> Vec<(Kind, &str)> {
+        tokenize(src)
+            .iter()
+            .map(|tok| (tok.kind, tok.text(src)))
+            .collect()
+    }
+
+    #[test]
+    fn tokenizes_code_and_positions() {
+        let src = "f <- function(path = \"x\") NULL";
+        let tokens = tokenize(src);
+        let names: Vec<_> = tokens.iter().map(|tok| tok.text(src)).collect();
+        assert_eq!(
+            names,
+            ["f", "<-", "function", "(", "path", "=", "\"x\"", ")", "NULL"]
+        );
+        assert_eq!(tokens[0].kind, Kind::Ident);
+        assert_eq!(tokens[1].kind, Kind::Op);
+        assert_eq!(tokens[6].kind, Kind::Str);
+        assert_eq!((tokens[0].line1, tokens[0].col1), (1, 1));
+        assert_eq!((tokens[4].line1, tokens[4].col1), (1, 15));
+    }
+
+    #[test]
+    fn keeps_strings_comments_and_raw_strings_whole() {
+        assert_eq!(
+            kinds("x <- \"a # b\" # c\n y <- r\"(a\nb)\""),
+            [
+                (Kind::Ident, "x"),
+                (Kind::Op, "<-"),
+                (Kind::Str, "\"a # b\""),
+                (Kind::Comment, "# c"),
+                (Kind::Ident, "y"),
+                (Kind::Op, "<-"),
+                (Kind::RawStr, "r\"(a\nb)\""),
+            ]
+        );
+    }
+
+    #[test]
+    fn handles_escapes_and_multiline_strings() {
+        assert_eq!(
+            kinds("x <- \"a\\\"b\"\ny <- 'a\\变量b'"),
+            [
+                (Kind::Ident, "x"),
+                (Kind::Op, "<-"),
+                (Kind::Str, "\"a\\\"b\""),
+                (Kind::Ident, "y"),
+                (Kind::Op, "<-"),
+                (Kind::Str, "'a\\变量b'"),
+            ]
+        );
+    }
+
+    #[test]
+    fn counts_columns_in_characters() {
+        let src = "变量 <- function(路径 = \"x\") NULL";
+        let tokens = tokenize(src);
+        assert_eq!(tokens[0].text(src), "变量");
+        assert_eq!(tokens[0].col1, 1);
+        let path = tokens.iter().find(|tok| tok.text(src) == "路径").unwrap();
+        assert_eq!(path.col1, 16);
+    }
+
+    #[test]
+    fn handles_operators() {
+        assert_eq!(
+            kinds("a <<- b |> c %>% d ::: e := f"),
+            [
+                (Kind::Ident, "a"),
+                (Kind::Op, "<<-"),
+                (Kind::Ident, "b"),
+                (Kind::Op, "|>"),
+                (Kind::Ident, "c"),
+                (Kind::Op, "%>%"),
+                (Kind::Ident, "d"),
+                (Kind::Op, ":::"),
+                (Kind::Ident, "e"),
+                (Kind::Op, ":="),
+                (Kind::Ident, "f"),
+            ]
+        );
+    }
+
+    #[test]
+    fn strips_one_pair_of_surrounding_quotes() {
+        assert_eq!(strip_name_ref("`a b`"), "a b");
+        assert_eq!(strip_name_ref("\"x\""), "x");
+        assert_eq!(strip_name_ref("plain"), "plain");
+        assert_eq!(strip_name("`a b`"), "a b");
+    }
+
+    #[test]
+    fn collapses_newline_runs() {
+        assert_eq!(collapse_newlines("a\nb"), "a b");
+        assert_eq!(collapse_newlines("a  \n\t b"), "a b");
+        assert_eq!(collapse_newlines("a\r\nb"), "a b");
+        assert_eq!(collapse_newlines("plain"), "plain");
+    }
+
+    #[test]
+    fn token_text_is_the_original_slice() {
+        let src = "x <- 1";
+        let tokens: Vec<Token> = tokenize(src);
+        assert_eq!(tokens[2].text(src), "1");
+    }
 }

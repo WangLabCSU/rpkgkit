@@ -86,3 +86,4 @@
 ^src/Makevars$
 ^src/Makevars\.win$
 ^opencode\.json$
+^dev/.*$
