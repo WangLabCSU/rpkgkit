@@ -34,7 +34,6 @@ Suggests:
     dplyr,
     flir,
     grDevices,
-    httr2,
     knitr,
     pkgload,
     rmarkdown,

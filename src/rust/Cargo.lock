@@ -228,10 +228,155 @@ name = "rpkgkit"
 version = "0.2.0"
 dependencies = [
  "extendr-api",
- "extendr-ffi",
+ "rpkgkit-convert-func-syntax",
+ "rpkgkit-convert-int-literal",
+ "rpkgkit-convert-pipe",
+ "rpkgkit-detect-fn-arg-path",
+ "rpkgkit-detect-lost-glue-brace",
+ "rpkgkit-detect-print-and-cat",
+ "rpkgkit-detect-unmatch-nocov-marker",
+ "rpkgkit-get-var-value",
+ "rpkgkit-make-func-call-explicit",
+ "rpkgkit-optimize-rmd-yaml",
+ "rpkgkit-r-standalone",
+ "rpkgkit-rename-func",
+ "rpkgkit-use-air-table",
+ "rpkgkit-use-r",
+ "rpkgkit-use-vendor",
+ "rpkgkit-zeallot",
+]
+
+[[package]]
+name = "rpkgkit-convert-func-syntax"
+version = "0.2.0"
+dependencies = [
+ "extendr-api",
+]
+
+[[package]]
+name = "rpkgkit-convert-int-literal"
+version = "0.2.0"
+dependencies = [
+ "extendr-api",
+]
+
+[[package]]
+name = "rpkgkit-convert-pipe"
+version = "0.2.0"
+dependencies = [
+ "extendr-api",
+ "rpkgkit-r-syntax",
+]
+
+[[package]]
+name = "rpkgkit-detect-fn-arg-path"
+version = "0.2.0"
+dependencies = [
+ "extendr-api",
  "regex",
+ "rpkgkit-r-syntax",
+]
+
+[[package]]
+name = "rpkgkit-detect-lost-glue-brace"
+version = "0.2.0"
+dependencies = [
+ "extendr-api",
+]
+
+[[package]]
+name = "rpkgkit-detect-print-and-cat"
+version = "0.2.0"
+dependencies = [
+ "extendr-api",
+ "regex",
+ "rpkgkit-r-syntax",
+]
+
+[[package]]
+name = "rpkgkit-detect-unmatch-nocov-marker"
+version = "0.2.0"
+dependencies = [
+ "extendr-api",
+ "regex",
+]
+
+[[package]]
+name = "rpkgkit-get-var-value"
+version = "0.2.0"
+dependencies = [
+ "extendr-api",
+]
+
+[[package]]
+name = "rpkgkit-make-func-call-explicit"
+version = "0.2.0"
+dependencies = [
+ "extendr-api",
+ "rpkgkit-r-syntax",
+]
+
+[[package]]
+name = "rpkgkit-optimize-rmd-yaml"
+version = "0.2.0"
+dependencies = [
+ "extendr-api",
+ "rpkgkit-r-syntax",
+]
+
+[[package]]
+name = "rpkgkit-r-standalone"
+version = "0.2.0"
+dependencies = [
+ "extendr-api",
  "serde_json",
  "ureq",
+]
+
+[[package]]
+name = "rpkgkit-r-syntax"
+version = "0.2.0"
+
+[[package]]
+name = "rpkgkit-rename-func"
+version = "0.2.0"
+dependencies = [
+ "extendr-api",
+ "regex",
+]
+
+[[package]]
+name = "rpkgkit-use-air-table"
+version = "0.2.0"
+dependencies = [
+ "extendr-api",
+ "rpkgkit-r-syntax",
+]
+
+[[package]]
+name = "rpkgkit-use-r"
+version = "0.2.0"
+dependencies = [
+ "extendr-api",
+ "rpkgkit-r-syntax",
+]
+
+[[package]]
+name = "rpkgkit-use-vendor"
+version = "0.2.0"
+dependencies = [
+ "extendr-api",
+ "regex",
+ "rpkgkit-r-standalone",
+ "rpkgkit-r-syntax",
+]
+
+[[package]]
+name = "rpkgkit-zeallot"
+version = "0.2.0"
+dependencies = [
+ "extendr-api",
+ "extendr-ffi",
 ]
 
 [[package]]

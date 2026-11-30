@@ -37,7 +37,6 @@ use_vendor <- function(
   branch = "main",
   path = NULL
 ) {
-  rlang::check_installed(c("httr2", "desc"))
   path <- path %||% "."
 
   path <- normalizePath(path, mustWork = FALSE)
@@ -54,21 +53,17 @@ use_vendor <- function(
   cli::cli_alert_info(
     "Fetching repository information for {.emph {spec$owner}/{spec$repo}}..."
   )
-  desc_info <- httr2::request(spec$desc_url) |>
-    httr2::req_perform() |>
-    httr2::resp_body_string()
-
-  desc_vendor <- desc::description$new(text = desc_info)
+  desc_info <- vendor_fetch_text(spec$desc_url)
 
   permissive_license <- PERMISSIVE_LICENSE
   if (vendor_local_dev_license(path = path)) {
     permissive_license <- c(permissive_license, "GPL-3")
   }
-  license_spdx <- vendor_desc_license(
-    desc = desc_vendor,
+  license_spdx <- .vendor_desc_license_text(
+    desc_text = desc_info,
     permissive = permissive_license
   )
-  author_info <- vendor_desc_authors(desc = desc_vendor)
+  author_info <- .vendor_desc_authors_text(desc_info)
 
   # -- Create inst/vendor/pkg/ with LICENSE files and README --
   vendor_declare_source_license(
@@ -99,8 +94,9 @@ use_vendor <- function(
       owner = spec$owner,
       branch = branch,
       dots = vendor_files[[kind]],
-      desc_vendor = desc_vendor,
-      all_files = unlist(dots, use.names = FALSE)
+      desc_vendor = NULL,
+      all_files = unlist(dots, use.names = FALSE),
+      vendor_version = .vendor_desc_version_text(desc_info)
     )
   }
 
@@ -114,8 +110,9 @@ use_vendor <- function(
     owner = spec$owner,
     branch = branch,
     dots = vendor_files$R,
-    desc_vendor = desc_vendor,
-    all_files = unlist(dots, use.names = FALSE)
+    desc_vendor = NULL,
+    all_files = unlist(dots, use.names = FALSE),
+    vendor_version = .vendor_desc_version_text(desc_info)
   )
 
   # -- Update DESCRIPTION --
@@ -154,30 +151,9 @@ use_vendor <- function(
 #' Helper: parse a GitHub repo spec from user input
 #' @keywords internal
 repo_spec_parse <- function(pkg, branch = "main") {
-  spec <- sub("^https?://github\\.com/", "", pkg)
-  spec <- sub("\\.git$", "", spec)
-
-  if (!grepl("/", spec)) {
-    cli::cli_abort(
-      "{.pkg {pkg}} must be in {.emph owner/repo} form or a GitHub URL."
-    )
-  }
-
-  parts <- strsplit(spec, "/")[[1L]]
-  list(
-    owner = parts[1L],
-    repo = parts[2L],
-    repo_url = sprintf(
-      "https://github.com/%s/%s",
-      parts[1L],
-      parts[2L]
-    ),
-    desc_url = sprintf(
-      "https://raw.githubusercontent.com/%s/%s/%s/DESCRIPTION",
-      parts[1L],
-      parts[2L],
-      branch
-    )
+  tryCatch(
+    uv_repo_spec_parse_rs(pkg, branch),
+    error = function(e) cli::cli_abort(conditionMessage(e))
   )
 }
 
@@ -197,67 +173,29 @@ PERMISSIVE_LICENSE <- c(
 #' @keywords internal
 vendor_local_dev_license <- function(path = NULL) {
   path <- path %||% "."
-
-  is_gpl3 <- function(x) {
-    if (length(x) == 0L || is.na(x)) {
-      return(FALSE)
-    }
-    grepl(
-      paste0(
-        "(?i)\\bGPL\\s*(?:-\\s*|\\(>=\\s*)?3(?:\\.0)?\\b|",
-        "\\bGNU\\s+GENERAL\\s+PUBLIC\\s+LICENSE\\s+Version\\s+3\\b"
-      ),
-      x,
-      perl = TRUE
-    )
-  }
-
-  desc_path <- file.path(path, "DESCRIPTION")
-  if (file.exists(desc_path)) {
-    desc <- tryCatch(read.dcf(desc_path), error = function(e) NULL)
-    if (
-      !is.null(desc) &&
-        "License" %in% colnames(desc) &&
-        is_gpl3(desc[1L, "License"])
-    ) {
-      return(TRUE)
-    }
-  }
-
-  license_paths <- file.path(
-    path,
-    c(
-      "LICENSE", "LICENCE", "LICENSE.md", "LICENCE.md",
-      "LICENSE.txt", "LICENCE.txt"
-    )
-  )
-  license_paths <- license_paths[file.exists(license_paths)]
-  for (license_path in license_paths) {
-    license <- tryCatch(
-      paste(readLines(license_path, warn = FALSE), collapse = "\n"),
-      error = function(e) ""
-    )
-    if (is_gpl3(license)) {
-      return(TRUE)
-    }
-  }
-
-  FALSE
+  uv_local_dev_license_rs(path)
 }
 
 #' Helper: read license SPDX from the vendor's DESCRIPTION License field
 #' @keywords internal
 vendor_desc_license <- function(desc, permissive = PERMISSIVE_LICENSE) {
-  # Extract the primary SPDX identifier (first token before "|" or "+")
-  spdx <- trimws(strsplit(desc$get_field("License"), "[|+]")[[1L]][1L])
+  license <- tryCatch(
+    desc$get_field("License"),
+    error = function(e) ""
+  )
+  .vendor_desc_license_text(license, permissive)
+}
 
-  if (!(spdx %in% permissive)) {
-    cli::cli_abort(c(
-      "x" = "Vendor package uses {spdx} license.",
-      ">" = "Only {.val {permissive}} can be vendored."
-    ))
-  }
-
+# The GitHub request and the SPDX validation live in Rust; R only prints the
+# success message.
+.vendor_desc_license_text <- function(
+  desc_text,
+  permissive = PERMISSIVE_LICENSE
+) {
+  spdx <- tryCatch(
+    uv_license_spdx_rs(desc_text, permissive),
+    error = function(e) cli::cli_abort(conditionMessage(e))
+  )
   cli::cli_alert_success("Vendor package uses {spdx} license.")
   spdx
 }
@@ -266,43 +204,54 @@ vendor_desc_license <- function(desc, permissive = PERMISSIVE_LICENSE) {
 #' Helper: extract creator and author information from vendor DESCRIPTION
 #' @keywords internal
 vendor_desc_authors <- function(desc) {
-  author_field <- desc$get_authors()
-  is_author <- vapply(
-    X = author_field,
-    FUN = function(p) {
-      roles <- p$role %||% character(0L)
-      "cre" %in% roles || "aut" %in% roles
-    },
-    FUN.VALUE = logical(1L)
+  authors <- tryCatch(
+    desc$get_field("Authors@R"),
+    error = function(e) ""
   )
-  author_field <- author_field[is_author]
+  .vendor_desc_authors_text(authors)
+}
 
-  author_names <- vapply(
-    X = author_field,
-    FUN = function(p) {
-      x <- trimws(paste(p$given %||% "", p$family %||% ""))
-      if (nzchar(x)) x else ""
+# `Authors@R` is parsed in Rust; `person()` objects are rebuilt here so the
+# public helper keeps the shape callers and tests already rely on.
+.vendor_desc_authors_text <- function(desc_text) {
+  info <- uv_desc_authors_rs(desc_text)
+  keep <- info$is_author
+
+  people <- Map(
+    function(given, family, email, role, comment) {
+      args <- list(role = role)
+      if (nzchar(given)) {
+        args$given <- given
+      }
+      if (nzchar(family)) {
+        args$family <- family
+      }
+      if (nzchar(email)) {
+        args$email <- email
+      }
+      if (nzchar(comment)) {
+        args$comment <- comment
+      }
+      do.call(utils::person, args)
     },
-    FUN.VALUE = character(1L)
+    info$given[keep],
+    info$family[keep],
+    info$email[keep],
+    info$role[keep],
+    info$comment[keep]
   )
-
-  author_str <- if (length(author_names) == 0L) {
-    ""
-  } else if (length(author_names) == 1L) {
-    author_names
-  } else {
-    paste(
-      toString(author_names[-length(author_names)]),
-      "and",
-      author_names[length(author_names)]
-    )
-  }
+  names(people) <- NULL
 
   list(
-    author_field = author_field,
-    author_names = author_names,
-    author_str = author_str
+    author_field = people,
+    author_names = info$author_names,
+    author_str = info$author_str
   )
+}
+
+# The vendor `Version` is read in Rust.
+.vendor_desc_version_text <- function(desc_text) {
+  uv_desc_version_rs(desc_text)
 }
 
 
@@ -316,15 +265,10 @@ vendor_declare_source_license <- function(
   repo_url = character(1L)
 ) {
   path <- path %||% "."
-  vendor_dir <- file.path(path, "inst", "vendor", repo)
-  dir.create(vendor_dir, recursive = TRUE, showWarnings = FALSE)
-  cli::cli_alert_success("Created directory {.file {vendor_dir}}.")
 
   # Download LICENSE / LICENSE.md / LICENSE.txt via raw.githubusercontent.com
   license_names <- c("LICENSE", "LICENSE.md", "LICENSE.txt")
-  found_any <- FALSE
-
-  for (name in license_names) {
+  contents <- lapply(license_names, function(name) {
     raw_url <- sprintf(
       "https://raw.githubusercontent.com/%s/%s/%s/%s",
       owner,
@@ -332,35 +276,25 @@ vendor_declare_source_license <- function(
       branch,
       name
     )
+    vendor_fetch_optional(raw_url)
+  })
+  names(contents) <- license_names
 
-    resp <- tryCatch(
-      httr2::request(raw_url) |>
-        httr2::req_error(is_error = function(resp) FALSE) |>
-        httr2::req_perform(),
-      error = function(e) NULL
-    )
+  result <- uv_declare_source_license_rs(
+    path = path,
+    repo = repo,
+    repo_url = repo_url,
+    names = license_names,
+    contents = contents
+  )
 
-    if (!is.null(resp) && httr2::resp_status(resp) == 200L) {
-      content <- httr2::resp_body_string(resp)
-      writeLines(content, file.path(vendor_dir, name))
-      cli::cli_alert_success("Copied {.file {name}}.")
-      found_any <- TRUE
-    }
+  cli::cli_alert_success("Created directory {.file {result$vendor_dir}}.")
+  for (name in result$found) {
+    cli::cli_alert_success("Copied {.file {name}}.")
   }
-
-  if (!found_any) {
+  if (length(result$found) == 0L) {
     cli::cli_warn("No LICENSE files found in the {.emph {owner}/{repo}} root.")
   }
-
-  # Create README.md
-  writeLines(
-    sprintf(
-      "This directory contains license from the %s package (%s)",
-      repo,
-      repo_url
-    ),
-    file.path(vendor_dir, "README.md")
-  )
   cli::cli_alert_success("Created {.path inst/vendor/{repo}/README.md}.")
   invisible(TRUE)
 }
@@ -374,39 +308,18 @@ VENDOR_SOURCE_LAYOUT <- list(
   rs = list(dir = file.path("src", "rust", "src"), ext = ".rs")
 )
 
-# File extension -> vendored language kind. Unknown extensions are treated as R.
-VENDOR_KIND_BY_EXT <- c(r = "R", c = "c", cpp = "cpp", rs = "rs")
-
 
 #' Helper: classify a vendored file by language
 #' @keywords internal
 vendor_file_kind <- function(file) {
-  kind <- unname(VENDOR_KIND_BY_EXT[tolower(tools::file_ext(file))])
-  if (length(kind) == 0L || is.na(kind)) "R" else kind
+  uv_file_kind_rs(file)
 }
 
 
 #' Helper: split the files passed to `use_vendor(...)` by language
 #' @keywords internal
 vendor_split_files <- function(files) {
-  files <- as.character(files %||% character(0L))
-  kinds <- vapply(
-    X = files,
-    FUN = vendor_file_kind,
-    FUN.VALUE = character(1L),
-    USE.NAMES = FALSE
-  )
-
-  out <- list(
-    R = character(0L),
-    c = character(0L),
-    cpp = character(0L),
-    rs = character(0L)
-  )
-  for (kind in names(out)) {
-    out[[kind]] <- unname(files[kinds == kind])
-  }
-  out
+  uv_split_files_rs(.vendor_strings(files %||% character(0L)))
 }
 
 
@@ -417,14 +330,7 @@ vendor_split_files <- function(files) {
 #' `src/rust/src/` for Rust).
 #' @keywords internal
 vendor_source_path <- function(file, dir = "R") {
-  if (identical(dir, "R") && !nzchar(tools::file_ext(file))) {
-    file <- paste0(file, ".R")
-  }
-  if (identical(dirname(file), ".")) {
-    file.path(dir, file)
-  } else {
-    file
-  }
+  uv_source_path_rs(file, dir)
 }
 
 
@@ -451,64 +357,27 @@ vendor_header_lines <- function(
     "unknown"
   }
 
-  generated_call <- if (length(files) > 0L) {
-    toString(paste0(", \"", files, "\""))
-  } else {
-    ""
-  }
-
-  body <- c(
-    sprintf("The following code is adapted from the '%s' package.", repo),
-    sprintf("Source: %s", repo_url),
-    sprintf("Authors: %s", author_str),
-    sprintf(
-      "License: %s + file LICENSE (See inst/vendor/%s/LICENSE)",
-      license,
-      repo
-    ),
-    sprintf(
-      "Generated by: rpkgkit::use_vendor(\"%s/%s\"%s)",
-      owner,
-      repo,
-      generated_call
-    ),
-    sprintf("Last-updated: %s", Sys.Date()),
-    sprintf("Vendor version: %s", vendor_version)
+  uv_header_lines_rs(
+    repo = repo,
+    repo_url = repo_url,
+    author_str = author_str,
+    license = license,
+    owner = owner,
+    files = .vendor_strings(files),
+    vendor_version = vendor_version,
+    comment = comment,
+    imports = .vendor_strings(imports %||% character(0L)),
+    include_imports = !is.null(imports),
+    nocov = nocov,
+    date = as.character(Sys.Date())
   )
-
-  if (!is.null(imports)) {
-    imports_str <- if (length(imports) > 0L) toString(imports) else "none"
-    body <- c(body, sprintf("Imports: [%s]", imports_str))
-  }
-
-  lines <- c(
-    paste0(comment, " ---"),
-    paste(comment, body),
-    paste0(comment, " ---")
-  )
-
-  if (nocov) {
-    lines <- c(lines, comment, paste0(comment, " nocov", " start")) # won't be detected
-  }
-
-  lines
 }
 
 
 #' Helper: build the per-file section separator of a vendored file
 #' @keywords internal
 vendor_section_lines <- function(file, comment = "#") {
-  separator <- paste0(
-    comment,
-    " ------------------------------------------------------------------------------"
-  )
-  c(
-    "",
-    separator,
-    paste(comment, sprintf("File: %s", file)),
-    separator,
-    ""
-  )
+  uv_section_lines_rs(file, comment)
 }
 
 
@@ -524,7 +393,8 @@ vendor_create_r_file <- function(
   branch = character(1L),
   dots = list(),
   desc_vendor = NULL,
-  all_files = NULL
+  all_files = NULL,
+  vendor_version = NULL
 ) {
   path <- path %||% "."
   r_path <- file.path(path, "R", sprintf("vendor-%s.R", repo))
@@ -552,33 +422,42 @@ vendor_create_r_file <- function(
     cli::cli_progress_done()
   }
 
+  # A failed download returns `NULL`; the element is dropped, as it was when
+  # the contents were appended in R.
+  downloaded_contents <- downloaded_contents[
+    !vapply(downloaded_contents, is.null, logical(1L))
+  ]
+  files_written <- names(downloaded_contents)
   all_content <- unlist(downloaded_contents, use.names = FALSE)
 
-  # -- Build header --
-  r_lines <- vendor_header_lines(
+  if (is.null(vendor_version)) {
+    vendor_version <- if (!is.null(desc_vendor)) {
+      tryCatch(
+        desc_vendor$get_field("Version"),
+        error = function(e) "unknown"
+      )
+    } else {
+      "unknown"
+    }
+  }
+
+  uv_build_file_rs(
+    target = r_path,
     repo = repo,
     repo_url = repo_url,
     author_str = author_str,
     license = license,
     owner = owner,
-    files = all_files %||% files_to_copy,
-    desc_vendor = desc_vendor,
+    files = .vendor_strings(files_written),
+    all_files = .vendor_strings(all_files %||% files_to_copy),
+    vendor_version = vendor_version,
     comment = "#",
-    imports = .vendor_extract_imports(all_content),
-    nocov = TRUE
+    imports = .vendor_strings(.vendor_extract_imports(all_content)),
+    include_imports = TRUE,
+    nocov = TRUE,
+    contents = unname(downloaded_contents),
+    date = as.character(Sys.Date())
   )
-
-  # -- Append file contents --
-  for (f in names(downloaded_contents)) {
-    r_lines <- c(
-      r_lines,
-      vendor_section_lines(f, comment = "#"),
-      downloaded_contents[[f]]
-    )
-  }
-
-  r_lines <- c(r_lines, "", paste0("# nocov", " end")) # won't be detected
-  writeLines(r_lines, r_path)
   cli::cli_alert_success("Created {.file {r_path}}.")
   invisible(TRUE)
 }
@@ -598,7 +477,8 @@ vendor_create_source_file <- function(
   branch = character(1L),
   dots = list(),
   desc_vendor = NULL,
-  all_files = NULL
+  all_files = NULL,
+  vendor_version = NULL
 ) {
   path <- path %||% "."
   layout <- VENDOR_SOURCE_LAYOUT[[kind]]
@@ -614,10 +494,9 @@ vendor_create_source_file <- function(
     return(invisible(FALSE))
   }
 
-  target_dir <- file.path(path, layout$dir)
-  dir.create(target_dir, recursive = TRUE, showWarnings = FALSE)
   target_path <- file.path(
-    target_dir,
+    path,
+    layout$dir,
     sprintf("vendor-%s%s", repo, layout$ext)
   )
 
@@ -639,28 +518,39 @@ vendor_create_source_file <- function(
   }
   cli::cli_progress_done()
 
-  # -- Build header --
-  src_lines <- vendor_header_lines(
+  downloaded_contents <- downloaded_contents[
+    !vapply(downloaded_contents, is.null, logical(1L))
+  ]
+  files_written <- names(downloaded_contents)
+
+  if (is.null(vendor_version)) {
+    vendor_version <- if (!is.null(desc_vendor)) {
+      tryCatch(
+        desc_vendor$get_field("Version"),
+        error = function(e) "unknown"
+      )
+    } else {
+      "unknown"
+    }
+  }
+
+  uv_build_file_rs(
+    target = target_path,
     repo = repo,
     repo_url = repo_url,
     author_str = author_str,
     license = license,
     owner = owner,
-    files = all_files %||% files_to_copy,
-    desc_vendor = desc_vendor,
-    comment = "//"
+    files = .vendor_strings(files_written),
+    all_files = .vendor_strings(all_files %||% files_to_copy),
+    vendor_version = vendor_version,
+    comment = "//",
+    imports = "",
+    include_imports = FALSE,
+    nocov = FALSE,
+    contents = unname(downloaded_contents),
+    date = as.character(Sys.Date())
   )
-
-  # -- Append file contents --
-  for (f in names(downloaded_contents)) {
-    src_lines <- c(
-      src_lines,
-      vendor_section_lines(f, comment = "//"),
-      downloaded_contents[[f]]
-    )
-  }
-
-  writeLines(src_lines, target_path)
   cli::cli_alert_success("Created {.file {target_path}}.")
   invisible(TRUE)
 }
@@ -675,42 +565,7 @@ vendor_create_source_file <- function(
 #' @return Sorted, unique character vector of package names.
 #' @keywords internal
 .vendor_extract_imports <- function(content_lines) {
-  if (length(content_lines) == 0L) {
-    return(character(0L))
-  }
-
-  # 1) Roxygen @import pkgname  (may have multiple packages on one line)
-  import_lines <- grep("^#'\\s+@import\\s+", content_lines, value = TRUE)
-  import_pkgs <- character(0L)
-  if (length(import_lines) > 0L) {
-    raw <- gsub("^#'\\s+@import\\s+", "", import_lines)
-    import_pkgs <- unique(trimws(unlist(strsplit(raw, "\\s+"))))
-  }
-
-  # 2) Roxygen @importFrom pkgname function
-  ifrom_lines <- grep("^#'\\s+@importFrom\\s+", content_lines, value = TRUE)
-  ifrom_pkgs <- character(0L)
-  if (length(ifrom_lines) > 0L) {
-    ifrom_pkgs <- unique(gsub(
-      "^#'\\s+@importFrom\\s+(\\S+).*",
-      "\\1",
-      ifrom_lines
-    ))
-  }
-
-  # 3) pkg::function() calls (skip roxygen comment lines)
-  code_lines <- grep("^#'", content_lines, value = TRUE, invert = TRUE)
-  all_pkg_calls <- unlist(regmatches(
-    code_lines,
-    gregexpr("[a-zA-Z][a-zA-Z0-9.]*::", code_lines)
-  ))
-  call_pkgs <- unique(gsub("::$", "", all_pkg_calls))
-
-  # Combine and filter common R namespace values that are not packages
-  exclude <- c("base")
-  all_pkgs <- unique(c(import_pkgs, ifrom_pkgs, call_pkgs))
-  all_pkgs <- setdiff(all_pkgs, exclude)
-  sort(all_pkgs)
+  uv_extract_imports_rs(.vendor_strings(content_lines))
 }
 
 
@@ -723,69 +578,65 @@ vendor_update_desc <- function(
   repo_url = character(1L)
 ) {
   path <- path %||% "."
-  desc <- desc::desc(file = file.path(path, "DESCRIPTION"))
+  people <- if (is.list(author_info)) {
+    author_info$author_field %||% list()
+  } else {
+    list()
+  }
 
-  # -- Update Authors@R --
-  existing_authors <- desc$get_authors()
+  given <- vapply(people, function(p) p$given %||% "", character(1L))
+  family <- vapply(people, function(p) p$family %||% "", character(1L))
+  email <- vapply(people, function(p) p$email %||% "", character(1L))
 
-  already_present <- any(vapply(
-    X = existing_authors,
-    FUN = function(p) {
-      grepl(pattern = repo_url, x = p$comment %||% "", fixed = TRUE)
+  entries <- Map(
+    function(given, family, email) {
+      list(given = given, family = family, email = email)
     },
-    FUN.VALUE = logical(1L)
-  ))
+    given,
+    family,
+    email
+  )
+  names(entries) <- NULL
 
-  if (already_present) {
+  result <- uv_update_desc_rs(
+    path = path,
+    people = entries,
+    repo = repo,
+    repo_url = repo_url
+  )
+
+  if (result$skipped) {
     cli::cli_alert_info(
       "Authors for {repo} already present in Authors@R, skipping."
     )
-  } else {
-    for (p in author_info$author_field) {
-      p_roles <- p$role %||% character(0L)
-      if (!("cre" %in% p_roles || "aut" %in% p_roles)) {
-        next
-      }
-
-      desc$add_author(
-        given = p$given %||% "",
-        family = p$family %||% "",
-        email = p$email %||% NULL,
-        role = c("ctb", "cph"),
-        comment = sprintf(
-          "Author of the included %s code (%s)",
-          repo,
-          repo_url
-        )
-      )
-    }
+  } else if (result$added) {
     cli::cli_alert_success("Added {.pkg {repo}} authors to {.field Authors@R}.")
   }
 
-  # -- Update Copyright field --
-  if (length(author_info$author_names) > 0L) {
-    copyright_val <- sprintf(
-      "%s (for the %s code included in R/vendor-%s.R)",
-      author_info$author_str,
-      repo,
-      repo
-    )
-
-    if (desc$has_fields("Copyright")) {
-      existing <- desc$get("Copyright")
-      desc$set("Copyright", paste0(existing[1L], "; ", copyright_val))
-    } else {
-      desc$set("Copyright", copyright_val)
-    }
-  }
-
-  desc$write()
   cli::cli_alert_success("Updated DESCRIPTION.")
   invisible(TRUE)
 }
 
 
-# Helper: download a text file from a GitHub repository via the Contents API
+# Thin wrappers around the Rust transport. They are separate functions so the
+# tests can replace exactly one of them without a network connection.
+vendor_fetch_text <- function(url) {
+  uv_fetch_text_rs(url)
+}
+
+# `character(0)` cannot cross the extendr boundary in this build; a single empty
+# string is the sentinel the Rust helpers drop.
+.vendor_strings <- function(x) {
+  x <- as.character(x)
+  if (length(x) == 0L) "" else x
+}
+
+vendor_fetch_optional <- function(url) {
+  tryCatch(uv_fetch_optional_rs(url), error = function(e) NULL)
+}
+
+
+# Helper: download a text file from a GitHub repository via raw content
 #' @keywords internal
 vendor_download_file <- function(
   owner = character(1L),
@@ -802,9 +653,7 @@ vendor_download_file <- function(
   )
 
   raw <- tryCatch(
-    httr2::request(raw_url) |>
-      httr2::req_perform() |>
-      httr2::resp_body_string(),
+    vendor_fetch_text(raw_url),
     error = function(e) {
       cli::cli_warn("{.emph {owner}/{repo}/{path}} {e$message}")
       NULL

@@ -1,5 +1,5 @@
 # ---- Public API -----------------------------------------------------------
-# The expression walk lives in Rust: `src/rust/src/get_var_value/gvv.rs`
+# The expression walk lives in Rust: `src/rust/crates/get-var-value/src/gvv.rs`
 # (`gvv_trace_rs()`), which replaces the former standalone file
 # `import-standalone-get_var_value.R` (WangLabCSU/SigBridgeR, unlicense).
 # The definition environment, the traversal of the function body and the

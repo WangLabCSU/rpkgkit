@@ -59,3 +59,5 @@ src/Makevars.win
 .mcp.json
 .claude/
 .vscode/mcp.json
+opencode.json
+.vscode/launch.json

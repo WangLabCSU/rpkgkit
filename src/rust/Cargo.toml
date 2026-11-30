@@ -4,6 +4,7 @@ publish = false
 version = '0.2.0'
 edition = '2021'
 rust-version = '1.85'
+license = 'MIT'
 
 [lib]
 crate-type = [ 'rlib', 'staticlib' ]
@@ -13,12 +14,69 @@ name = 'rpkgkit'
 name = 'document'
 path = 'document.rs'
 
-[dependencies]
+[workspace]
+members = [
+    'crates/convert-func-syntax',
+    'crates/convert-int-literal',
+    'crates/convert-pipe',
+    'crates/detect-fn-arg-path',
+    'crates/detect-lost-glue-brace',
+    'crates/detect-print-and-cat',
+    'crates/detect-unmatch-nocov-marker',
+    'crates/get-var-value',
+    'crates/make-func-call-explicit',
+    'crates/optimize-rmd-yaml',
+    'crates/r-syntax',
+    'crates/r-standalone',
+    'crates/rename-func',
+    'crates/use-air-table',
+    'crates/use-r',
+    'crates/use-vendor',
+    'crates/zeallot',
+]
+
+[workspace.dependencies]
 extendr-api = '0.9.0'
+extendr-ffi = '0.9.0'
 regex = "1.13.1"
-extendr-ffi = "0.9.0"  
 serde_json = "1.0"
 ureq = { version = "3.5", default-features = false, features = [ "rustls" ] }
+rpkgkit-convert-func-syntax = { path = 'crates/convert-func-syntax' }
+rpkgkit-convert-int-literal = { path = 'crates/convert-int-literal' }
+rpkgkit-convert-pipe = { path = 'crates/convert-pipe' }
+rpkgkit-detect-fn-arg-path = { path = 'crates/detect-fn-arg-path' }
+rpkgkit-detect-lost-glue-brace = { path = 'crates/detect-lost-glue-brace' }
+rpkgkit-detect-print-and-cat = { path = 'crates/detect-print-and-cat' }
+rpkgkit-detect-unmatch-nocov-marker = { path = 'crates/detect-unmatch-nocov-marker' }
+rpkgkit-get-var-value = { path = 'crates/get-var-value' }
+rpkgkit-make-func-call-explicit = { path = 'crates/make-func-call-explicit' }
+rpkgkit-optimize-rmd-yaml = { path = 'crates/optimize-rmd-yaml' }
+rpkgkit-r-syntax = { path = 'crates/r-syntax' }
+rpkgkit-r-standalone = { path = 'crates/r-standalone' }
+rpkgkit-rename-func = { path = 'crates/rename-func' }
+rpkgkit-use-air-table = { path = 'crates/use-air-table' }
+rpkgkit-use-r = { path = 'crates/use-r' }
+rpkgkit-use-vendor = { path = 'crates/use-vendor' }
+rpkgkit-zeallot = { path = 'crates/zeallot' }
+
+[dependencies]
+extendr-api.workspace = true
+rpkgkit-convert-func-syntax.workspace = true
+rpkgkit-convert-int-literal.workspace = true
+rpkgkit-convert-pipe.workspace = true
+rpkgkit-detect-fn-arg-path.workspace = true
+rpkgkit-detect-lost-glue-brace.workspace = true
+rpkgkit-detect-print-and-cat.workspace = true
+rpkgkit-detect-unmatch-nocov-marker.workspace = true
+rpkgkit-get-var-value.workspace = true
+rpkgkit-make-func-call-explicit.workspace = true
+rpkgkit-optimize-rmd-yaml.workspace = true
+rpkgkit-r-standalone.workspace = true
+rpkgkit-rename-func.workspace = true
+rpkgkit-use-air-table.workspace = true
+rpkgkit-use-r.workspace = true
+rpkgkit-use-vendor.workspace = true
+rpkgkit-zeallot.workspace = true
 
 [profile.release]
 lto = true

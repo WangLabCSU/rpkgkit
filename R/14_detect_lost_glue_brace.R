@@ -69,21 +69,6 @@ detect_lost_glue_brace <- function(path = NULL, verbose = TRUE, ...) {
     return(invisible(TRUE))
   }
 
-  # highlight the whole file: a single source line is usually not parseable, and
-  # `cli::code_highlight()` silently returns unparseable input unchanged. It must
-  # also get one element per line, otherwise only the first line is highlighted.
-  hl_lines <- tryCatch(
-    cli::code_highlight(
-      lines,
-      code_theme = getOption("rpkgkit.code.highlight")
-    ),
-    error = function(e) lines,
-    cli_parse_failure = function(cnd) lines
-  )
-  if (length(hl_lines) != length(lines)) {
-    hl_lines <- lines
-  }
-
   error_lines <- integer()
 
   # highlight the whole file: a single source line is usually not parseable, and
@@ -102,9 +87,9 @@ detect_lost_glue_brace <- function(path = NULL, verbose = TRUE, ...) {
   }
 
   for (info in strings_info) {
-    result <- check_brace_balance(info$content)
-
-    if (!result$balanced) {
+    # The scanner already checked the braces while collecting the literal;
+    # avoid one R -> Rust call per string here.
+    if (!isTRUE(info$balanced)) {
       error_lines <- c(error_lines, info$line1)
 
       if (verbose) {
@@ -114,7 +99,7 @@ detect_lost_glue_brace <- function(path = NULL, verbose = TRUE, ...) {
             str_content = info$content,
             line_num = info$line1,
             col_offset = info$col1,
-            result = result
+            result = list(hl_start = info$hl_start, hl_end = info$hl_end)
           )
         )
       }

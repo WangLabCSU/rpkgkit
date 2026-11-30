@@ -246,10 +246,7 @@ test_that("vendor_desc_authors returns author_field and author_names components"
 
 test_that("vendor_download_file returns lines on success", {
   local_mocked_bindings(
-    request = function(url) list(url = url),
-    req_perform = function(req) list(req = req),
-    resp_body_string = function(resp) "line1\nline2\nline3",
-    .package = "httr2"
+    vendor_fetch_text = function(url) "line1\nline2\nline3"
   )
 
   result <- rpkgkit:::vendor_download_file(
@@ -263,9 +260,7 @@ test_that("vendor_download_file returns lines on success", {
 
 test_that("vendor_download_file warns on HTTP error", {
   local_mocked_bindings(
-    request = function(url) list(url = url),
-    req_perform = function(req) stop("HTTP 404"),
-    .package = "httr2"
+    vendor_fetch_text = function(url) stop("HTTP 404")
   )
 
   # Warnings inside tryCatch error handlers need expect_error to propagate
@@ -284,9 +279,7 @@ test_that("vendor_download_file warns on HTTP error", {
 
 test_that("vendor_download_file error returns NULL which triggers error downstream", {
   local_mocked_bindings(
-    request = function(url) list(url = url),
-    req_perform = function(req) stop("HTTP 500"),
-    .package = "httr2"
+    vendor_fetch_text = function(url) stop("HTTP 500")
   )
 
   expect_warning(
@@ -311,12 +304,7 @@ test_that("vendor_declare_source_license creates vendor directory and README", {
   dir.create(file.path(tmp, "inst"), recursive = TRUE)
 
   local_mocked_bindings(
-    request = function(url) list(url = url, .called = TRUE),
-    req_error = function(req, ...) req,
-    req_perform = function(req) list(status = 200L, req = req),
-    resp_status = function(resp) 200L,
-    resp_body_string = function(resp) "MIT license text",
-    .package = "httr2"
+    vendor_fetch_optional = function(url) "MIT license text"
   )
 
   suppressMessages(
@@ -344,11 +332,7 @@ test_that("vendor_declare_source_license warns when no LICENSE found", {
   dir.create(file.path(tmp, "inst"), recursive = TRUE)
 
   local_mocked_bindings(
-    request = function(url) list(url = url),
-    req_error = function(req, ...) req,
-    req_perform = function(req) stop("HTTP 404"),
-    resp_status = function(resp) 404L,
-    .package = "httr2"
+    vendor_fetch_optional = function(url) NULL
   )
 
   suppressMessages(
@@ -1020,24 +1004,16 @@ test_that("use_vendor routes R, C++ and Rust files to their directories", {
   )
 
   local_mocked_bindings(
-    request = function(url) list(url = url),
-    req_error = function(req, ...) req,
-    req_perform = function(req) req,
-    resp_status = function(resp) 200L,
-    resp_body_string = function(resp) {
-      if (grepl("DESCRIPTION$", resp$url)) {
-        paste0(
-          "Package: vendorpkg\n",
-          "Version: 0.1.0\n",
-          "License: MIT\n",
-          "Authors@R: c(person(given = \"Jane\", family = \"Doe\", ",
-          "role = c(\"aut\", \"cre\")))\n"
-        )
-      } else {
-        "MIT license text"
-      }
+    vendor_fetch_text = function(url) {
+      paste0(
+        "Package: vendorpkg\n",
+        "Version: 0.1.0\n",
+        "License: MIT\n",
+        "Authors@R: c(person(given = \"Jane\", family = \"Doe\", ",
+        "role = c(\"aut\", \"cre\")))\n"
+      )
     },
-    .package = "httr2"
+    vendor_fetch_optional = function(url) "MIT license text"
   )
   local_mocked_bindings(
     vendor_download_file = function(owner, repo, branch, path) {
@@ -1098,24 +1074,18 @@ test_that("use_vendor permits GPL-3 vendors in GPL-3 projects", {
   )
 
   local_mocked_bindings(
-    request = function(url) list(url = url),
-    req_error = function(req, ...) req,
-    req_perform = function(req) req,
-    resp_status = function(resp) 200L,
-    resp_body_string = function(resp) {
-      if (grepl("DESCRIPTION$", resp$url)) {
-        paste0(
-          "Package: vendorpkg\n",
-          "Version: 0.1.0\n",
-          "License: GPL-3\n",
-          "Authors@R: c(person(given = \"Jane\", family = \"Doe\", ",
-          "role = c(\"aut\", \"cre\")))\n"
-        )
-      } else {
-        "GNU GENERAL PUBLIC LICENSE\nVersion 3, 29 June 2007"
-      }
+    vendor_fetch_text = function(url) {
+      paste0(
+        "Package: vendorpkg\n",
+        "Version: 0.1.0\n",
+        "License: GPL-3\n",
+        "Authors@R: c(person(given = \"Jane\", family = \"Doe\", ",
+        "role = c(\"aut\", \"cre\")))\n"
+      )
     },
-    .package = "httr2"
+    vendor_fetch_optional = function(url) {
+      "GNU GENERAL PUBLIC LICENSE\nVersion 3, 29 June 2007"
+    }
   )
 
   suppressMessages(use_vendor("owner/vendorpkg", path = tmp))

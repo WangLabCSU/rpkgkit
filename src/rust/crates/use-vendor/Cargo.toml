@@ -1,0 +1,16 @@
+[package]
+name = "rpkgkit-use-vendor"
+version = "0.2.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT"
+publish = false
+
+[lib]
+name = "rpkgkit_use_vendor"
+
+[dependencies]
+extendr-api.workspace = true
+regex.workspace = true
+rpkgkit-r-syntax.workspace = true
+rpkgkit-r-standalone.workspace = true

@@ -58,7 +58,7 @@ cp_rewrite_line_rs <- function(line, direction) .Call(wrap__cp_rewrite_line_rs, 
 #' Locate path-like defaults in the arguments of exported functions.
 #'
 #' A top-level `name <- function(...)` definition is found with the tokenizer of
-#' `crate::r_syntax`, its formals are split on top-level commas, and every
+#' `rpkgkit_r_syntax`, its formals are split on top-level commas, and every
 #' formal whose name matches `arg_pattern` and whose default (as written in the
 #' source, whitespace collapsed) is not in `allow` is reported. `exports = NULL`
 #' together with an empty `export_patterns` means "check every top-level
@@ -83,12 +83,15 @@ dlgb_find_nearest_open_before_rs <- function(s, pos) .Call(wrap__dlgb_find_neare
 dlgb_format_brace_error_rs <- function(line_content, hl_start, hl_end, col_offset) .Call(wrap__dlgb_format_brace_error_rs, line_content, hl_start, hl_end, col_offset)
 
 #' String literals inside glue()/glue_data()/cli_*() calls.
+#'
+#' Each item also carries the brace-balance result (`balanced`, `hl_start`,
+#' `hl_end`) so callers do not need one R -> Rust round trip per string.
 #' @keywords internal
 dlgb_find_glue_strings_rs <- function(text) .Call(wrap__dlgb_find_glue_strings_rs, text)
 
 #' Locate unsupported `print()` / `cat()` calls in R source text.
 #'
-#' Tokenizer of `crate::r_syntax` is used, so R's parser is not needed. Each
+#' Tokenizer of `rpkgkit_r_syntax` is used, so R's parser is not needed. Each
 #' hit is a list with `line1`, `col1`, `col2`, `text`, `type` and `kind`.
 #' @keywords internal
 dpac_find_calls_rs <- function(text, pattern_fn_names, include_s3, include_refs) .Call(wrap__dpac_find_calls_rs, text, pattern_fn_names, include_s3, include_refs)
@@ -270,7 +273,7 @@ rf_rename_text_rs <- function(text, old_names, new_names) .Call(wrap__rf_rename_
 
 #' Locate the long, unnamed `c()` / `list()` calls of a source text.
 #'
-#' The AST is replaced by the tokenizer of `crate::r_syntax`: a call is kept when it is
+#' The AST is replaced by the tokenizer of `rpkgkit_r_syntax`: a call is kept when it is
 #' the outermost call of a statement, carries no named element and holds more
 #' than `min_length` elements. Returns one list per call with `line1`, `line2`,
 #' `col1`, `n`, `multiline` and `elements`, the latter being one integer vector
@@ -318,6 +321,81 @@ ur_scan_text_rs <- function(text) .Call(wrap__ur_scan_text_rs, text)
 #' no feature (or only locally defined names) was found.
 #' @keywords internal
 ur_scan_rs <- function(root, dirs) .Call(wrap__ur_scan_rs, root, dirs)
+
+#' Parse `"owner/repo"` or a GitHub URL into the pieces `use_vendor()` needs.
+#' @keywords internal
+uv_repo_spec_parse_rs <- function(pkg, branch) .Call(wrap__uv_repo_spec_parse_rs, pkg, branch)
+
+#' `GET` a text file, turning an HTTP error into an R error.
+#' @keywords internal
+uv_fetch_text_rs <- function(url) .Call(wrap__uv_fetch_text_rs, url)
+
+#' `GET` a text file, returning `NULL` for a `404`.
+#' @keywords internal
+uv_fetch_optional_rs <- function(url) .Call(wrap__uv_fetch_optional_rs, url)
+
+#' Detect whether the local development package uses GPL-3.
+#' @keywords internal
+uv_local_dev_license_rs <- function(path) .Call(wrap__uv_local_dev_license_rs, path)
+
+#' Validate the vendor license and return its primary SPDX identifier.
+#' @keywords internal
+uv_license_spdx_rs <- function(license, permissive) .Call(wrap__uv_license_spdx_rs, license, permissive)
+
+#' Extract the creator/author entries of an `Authors@R` value.
+#'
+#' Returns the fields of every `person()` entry, an `is_author` flag, the
+#' display names of the creators/authors and their `A, B and C` string.
+#' @keywords internal
+uv_desc_authors_rs <- function(text) .Call(wrap__uv_desc_authors_rs, text)
+
+#' `Version` field of a DESCRIPTION, or `"unknown"`.
+#' @keywords internal
+uv_desc_version_rs <- function(text) .Call(wrap__uv_desc_version_rs, text)
+
+#' Language kind of a vendored file.
+#' @keywords internal
+uv_file_kind_rs <- function(file) .Call(wrap__uv_file_kind_rs, file)
+
+#' Split vendored files by language.
+#' @keywords internal
+uv_split_files_rs <- function(files) .Call(wrap__uv_split_files_rs, files)
+
+#' Resolve a vendored file inside the source repository.
+#' @keywords internal
+uv_source_path_rs <- function(file, dir) .Call(wrap__uv_source_path_rs, file, dir)
+
+#' Attribution header of a generated vendored file.
+#' @keywords internal
+uv_header_lines_rs <- function(repo, repo_url, author_str, license, owner, files, vendor_version, comment, imports, include_imports, nocov, date) .Call(wrap__uv_header_lines_rs, repo, repo_url, author_str, license, owner, files, vendor_version, comment, imports, include_imports, nocov, date)
+
+#' Per-file section separator of a generated vendored file.
+#' @keywords internal
+uv_section_lines_rs <- function(file, comment) .Call(wrap__uv_section_lines_rs, file, comment)
+
+#' Package names referenced by vendored R code.
+#' @keywords internal
+uv_extract_imports_rs <- function(lines) .Call(wrap__uv_extract_imports_rs, lines)
+
+#' Create `inst/vendor/<repo>/` with the license files and a README.
+#'
+#' `contents` is parallel to `names`; a `NULL` element means the file was not
+#' found.
+#' @keywords internal
+uv_declare_source_license_rs <- function(path, repo, repo_url, names, contents) .Call(wrap__uv_declare_source_license_rs, path, repo, repo_url, names, contents)
+
+#' Write one generated vendored file.
+#'
+#' `contents` is parallel to `files`; every element is a character vector of
+#' source lines.
+#' @keywords internal
+uv_build_file_rs <- function(target, repo, repo_url, author_str, license, owner, files, all_files, vendor_version, comment, imports, include_imports, nocov, contents, date) .Call(wrap__uv_build_file_rs, target, repo, repo_url, author_str, license, owner, files, all_files, vendor_version, comment, imports, include_imports, nocov, contents, date)
+
+#' Add the vendor authors to `Authors@R` and extend `Copyright`.
+#'
+#' `people` is a list of `list(given, family, email)` entries.
+#' @keywords internal
+uv_update_desc_rs <- function(path, people, repo, repo_url) .Call(wrap__uv_update_desc_rs, path, people, repo, repo_url)
 
 #' @keywords internal
 unpack_assign_rs <- function(lhs, rhs, env) .Call(wrap__unpack_assign_rs, lhs, rhs, env)

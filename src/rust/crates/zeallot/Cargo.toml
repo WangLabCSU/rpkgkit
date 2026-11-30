@@ -1,0 +1,14 @@
+[package]
+name = "rpkgkit-zeallot"
+version = "0.2.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT"
+publish = false
+
+[lib]
+name = "rpkgkit_zeallot"
+
+[dependencies]
+extendr-api.workspace = true
+extendr-ffi.workspace = true

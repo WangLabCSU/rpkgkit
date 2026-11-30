@@ -7,6 +7,7 @@
 dlgb_find_glue_strings_rs(text)
 }
 \description{
-String literals inside glue()/glue_data()/cli_*() calls.
+Each item also carries the brace-balance result (\code{balanced}, \code{hl_start},
+\code{hl_end}) so callers do not need one R -> Rust round trip per string.
 }
 \keyword{internal}
