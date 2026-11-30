@@ -1,7 +1,7 @@
 # Locate path-like defaults in the arguments of exported functions.
 
 A top-level `name <- function(...)` definition is found with the
-tokenizer of `crate::r_syntax`, its formals are split on top-level
+tokenizer of `rpkgkit_r_syntax`, its formals are split on top-level
 commas, and every formal whose name matches `arg_pattern` and whose
 default (as written in the source, whitespace collapsed) is not in
 `allow` is reported. `exports = NULL` together with an empty

@@ -1,6 +1,6 @@
 # Locate the long, unnamed `c()` / `list()` calls of a source text.
 
-The AST is replaced by the tokenizer of `crate::r_syntax`: a call is
+The AST is replaced by the tokenizer of `rpkgkit_r_syntax`: a call is
 kept when it is the outermost call of a statement, carries no named
 element and holds more than `min_length` elements. Returns one list per
 call with `line1`, `line2`, `col1`, `n`, `multiline` and `elements`, the

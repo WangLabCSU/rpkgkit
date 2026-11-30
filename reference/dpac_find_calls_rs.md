@@ -1,6 +1,6 @@
 # Locate unsupported `print()` / `cat()` calls in R source text.
 
-Tokenizer of `crate::r_syntax` is used, so R's parser is not needed.
+Tokenizer of `rpkgkit_r_syntax` is used, so R's parser is not needed.
 Each hit is a list with `line1`, `col1`, `col2`, `text`, `type` and
 `kind`.
 
