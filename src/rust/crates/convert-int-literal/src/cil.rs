@@ -22,6 +22,33 @@ pub fn cil_process_text_rs(text: &str) -> String {
 /// Compared case-insensitively, with any run of whitespace between the words.
 const IGNORE_MARKER: &str = "rpkgkit: not int";
 
+/// Upper bound of an R integer, `.Machine$integer.max` (`2^31 - 1`).
+///
+/// A literal beyond this bound would overflow with a warning and become `NA`
+/// when given the `L` suffix, so it is left as a double.
+const R_INT_MAX: u128 = i32::MAX as u128;
+
+/// `true` when the ASCII digits `digits` (written in `radix`) denote a value
+/// that fits an R integer.
+///
+/// The running value is compared against `R_INT_MAX` after every digit, so an
+/// arbitrarily long literal can never overflow the accumulation itself.
+fn fits_r_integer(digits: &[u8], radix: u32) -> bool {
+    let radix = radix as u128;
+    let mut value: u128 = 0;
+    for &d in digits {
+        let digit = match (d as char).to_digit(radix as u32) {
+            Some(digit) => digit as u128,
+            None => return false,
+        };
+        value = value * radix + digit;
+        if value > R_INT_MAX {
+            return false;
+        }
+    }
+    true
+}
+
 /// What to do with the numeric token starting at a given offset.
 enum Literal {
     /// A bare integer: appending `L` right after these bytes is safe.
@@ -189,7 +216,8 @@ fn hex_digits_end(b: &[u8], start: usize) -> Option<usize> {
 ///
 /// The caller has already checked that the previous byte is not an identifier
 /// character, so an integer literal can only end at an identifier byte, a
-/// digit, or the end of the input.
+/// digit, or the end of the input. A literal whose value exceeds
+/// `.Machine$integer.max` is classified as `Other` so it stays a double.
 fn classify_literal(b: &[u8], start: usize) -> Literal {
     if let Some(end) = hex_digits_end(b, start) {
         let next = b.get(end).copied();
@@ -198,10 +226,15 @@ fn classify_literal(b: &[u8], start: usize) -> Literal {
         // `0x1i` is complex and `0xFFz` is an identifier: only a suffix, an
         // identifier character or the end of input can follow a hex literal.
         if next != Some(b'i') && (!glued || suffixed) {
-            return if suffixed {
-                Literal::Other(end)
-            } else {
+            // An explicit `L` is the user's decision and is never removed,
+            // even when the value overflows (R warns about it at parse time).
+            if suffixed {
+                return Literal::Other(end);
+            }
+            return if fits_r_integer(&b[start + 2..end], 16) {
                 Literal::Bare(end)
+            } else {
+                Literal::Other(end)
             };
         }
     }
@@ -212,7 +245,7 @@ fn classify_literal(b: &[u8], start: usize) -> Literal {
     // signed exponent split off by an earlier token.
     let in_exponent = start > 0 && matches!(b[start - 1], b'+' | b'-') && is_exp_digits(b, start);
     let glued = b.get(end).is_some_and(|&c| is_ident_byte(c));
-    if in_exponent || glued {
+    if in_exponent || glued || !fits_r_integer(&b[start..end], 10) {
         Literal::Other(end)
     } else {
         Literal::Bare(end)
@@ -362,6 +395,45 @@ mod tests {
         assert_eq!(cil_process_text_impl("x <- .5e-3"), "x <- .5e-3");
         assert_eq!(cil_process_text_impl("x <- 1_000"), "x <- 1_000");
         assert_eq!(cil_process_text_impl("x <- 0xzz"), "x <- 0xzz");
+    }
+
+    #[test]
+    fn leaves_integers_beyond_the_r_integer_range_as_doubles() {
+        // `.Machine$integer.max` is the last value that may take an `L` suffix.
+        assert_eq!(cil_process_text_impl("x <- 2147483647"), "x <- 2147483647L");
+        assert_eq!(cil_process_text_impl("x <- 2147483648"), "x <- 2147483648");
+        assert_eq!(cil_process_text_impl("x <- 65535"), "x <- 65535L");
+        assert_eq!(cil_process_text_impl("x <- 65536"), "x <- 65536L");
+        assert_eq!(
+            cil_process_text_impl("x <- 99999999999999999999"),
+            "x <- 99999999999999999999"
+        );
+        // Leading zeros do not change the value.
+        assert_eq!(cil_process_text_impl("x <- 0002147483647"), "x <- 0002147483647L");
+        assert_eq!(cil_process_text_impl("x <- 0002147483648"), "x <- 0002147483648");
+    }
+
+    #[test]
+    fn leaves_hex_integers_beyond_the_r_integer_range_as_doubles() {
+        assert_eq!(cil_process_text_impl("x <- 0x7FFFFFFF"), "x <- 0x7FFFFFFFL");
+        assert_eq!(cil_process_text_impl("x <- 0x80000000"), "x <- 0x80000000");
+        assert_eq!(cil_process_text_impl("x <- 0xFFFFFFFF"), "x <- 0xFFFFFFFF");
+        assert_eq!(cil_process_text_impl("x <- 0x00007FFFFFFF"), "x <- 0x00007FFFFFFFL");
+    }
+
+    #[test]
+    fn keeps_an_explicit_suffix_even_when_the_value_overflows() {
+        // An existing `L` belongs to the user; R itself warns about the overflow.
+        assert_eq!(cil_process_text_impl("x <- 2147483648L"), "x <- 2147483648L");
+        assert_eq!(cil_process_text_impl("x <- 0x80000000L"), "x <- 0x80000000L");
+    }
+
+    #[test]
+    fn a_too_large_integer_still_lets_surrounding_literals_convert() {
+        assert_eq!(
+            cil_process_text_impl("x <- c(2147483648, 3, 0x80000000, 4)"),
+            "x <- c(2147483648, 3L, 0x80000000, 4L)"
+        );
     }
 
     #[test]
