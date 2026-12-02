@@ -138,7 +138,7 @@ detect_print_and_cat(tmp)
 
 # --- With auto-fix ---
 detect_print_and_cat(tmp, fix = TRUE)
-#> ✔ Fixed 1 line in file22a528a7be7e.R.
+#> ✔ Fixed 1 line in file216833cfe42b.R.
 #> print("hello") [message]
 #> ^^^^^^
 #> print("hello") [message]

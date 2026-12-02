@@ -94,7 +94,7 @@ make_func_call_explicit(
   use_packages = c("dplyr"),
   ignore_functions = c("library", "require")
 )
-#> ✔ Successfully made function call explicit in /tmp/RtmpyX1Unl/file22a57e587e78.R
+#> ✔ Successfully made function call explicit in /tmp/RtmpwfHxXH/file216822d0d2dc.R
 readLines(file) |> message()
 #> dplyr::starwars |> dplyr::mutate(name, bmi = mass / ((height / 100)^2)) |> dplyr::select(name:mass, bmi)
 # }
