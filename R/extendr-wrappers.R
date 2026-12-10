@@ -5,6 +5,13 @@
 #' @useDynLib rpkgkit, .registration = TRUE
 NULL
 
+#' Find exported functions without a `@return` roxygen tag.
+#'
+#' Each hit is a list with `name`, `line1`, `col1` and `col2`; the position
+#' points at the `function` keyword of the offending definition.
+#' @keywords internal
+crr_find_missing_return_rs <- function(text) .Call(wrap__crr_find_missing_return_rs, text)
+
 #' Index (1-based) of the `)` closing the `(` at `open_pos`, `NA` when none.
 #'
 #' Rust rewrite of `rpkgkit:::.cfs_find_matching_paren()`. Like the R helper it
@@ -54,6 +61,12 @@ cp_process_text_rs <- function(text, direction) .Call(wrap__cp_process_text_rs, 
 #' Rewrite the pipes of one source line, skipping strings and comments.
 #' @keywords internal
 cp_rewrite_line_rs <- function(line, direction) .Call(wrap__cp_rewrite_line_rs, line, direction)
+
+#' Find `\dontrun{` tags in roxygen examples of R source text.
+#'
+#' Each hit is a list with `line1`, `col1` and `width`.
+#' @keywords internal
+ddr_find_dontrun_rs <- function(text) .Call(wrap__ddr_find_dontrun_rs, text)
 
 #' Locate path-like defaults in the arguments of exported functions.
 #'

@@ -45,6 +45,7 @@ navbar:
 articles:
   - title: Vignettes
     contents:
+      - cheatsheet
       - code_convertion
       - news
       - pkg_maintain
@@ -65,6 +66,10 @@ reference:
       - badge_translated_by_ai
       - browse_standalone
       - check_pkgdown_reference
+      - check_roxy_return
+      - package_check_roxy_return
+      - detect_dontrun
+      - package_detect_dontrun
       - convert_func_syntax
       - create_standalone
       - is_dev_context

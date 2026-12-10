@@ -63,7 +63,11 @@ test_that("package_lost_glue_brace with test_included = FALSE skips tests", {
     c("Package: testpkg", "Version: 0.0.1"),
     file.path(pkg, "DESCRIPTION")
   )
-  expect_true(package_lost_glue_brace(pkg, test_included = FALSE))
+  expect_warning(
+    result <- package_lost_glue_brace(pkg, test_included = FALSE),
+    "deprecated"
+  )
+  expect_true(result)
 })
 
 test_that("package_lost_glue_brace returns invisibly", {

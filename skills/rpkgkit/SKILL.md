@@ -1,6 +1,6 @@
 ---
 name: rpkgkit
-description: Use rpkgkit functions to create and maintain R packages when the task involves qualifying package calls with pkg::, detecting CRAN-unsafe print()/cat(), lost glue braces, unmatched # nocov start / # nocov end markers or path-like arguments of exported functions that default to a concrete location, modernizing R syntax (base/magrittr pipes, integer L suffix, non-ASCII literals, \\( lambdas, knitr chunk headers), editing or displaying NEWS.md, creating r-lib standalone files, configuring DESCRIPTION fields, .Rbuildignore/.clangd/zzz.R, registering RStudio addins in inst/rstudio/addins.dcf, vendoring upstream code, generating GitHub Actions workflows (R-CMD-check including Rust/extendr builds, version bump, branch sync), laying out long c()/list() calls as column-aligned tables with air, printing cli-styled frequency tables or kable-style data frames with the bundled cli helpers, or generating multilingual README translations and badges.
+description: Use rpkgkit functions to create and maintain R packages when the task involves qualifying package calls with pkg::, detecting CRAN-unsafe print()/cat(), lost glue braces, unmatched # nocov start / # nocov end markers or path-like arguments of exported functions that default to a concrete location, checking exported functions for a missing roxygen @return tag, detecting dontrun tags in roxygen examples, modernizing R syntax (base/magrittr pipes, integer L suffix, non-ASCII literals, \\( lambdas, knitr chunk headers), editing or displaying NEWS.md, creating r-lib standalone files, configuring DESCRIPTION fields, .Rbuildignore/.clangd/zzz.R, registering RStudio addins in inst/rstudio/addins.dcf, vendoring upstream code, generating GitHub Actions workflows (R-CMD-check including Rust/extendr builds, version bump, branch sync), laying out long c()/list() calls as column-aligned tables with air, printing cli-styled frequency tables or kable-style data frames with the bundled cli helpers, or generating multilingual README translations and badges.
 ---
 
 # rpkgkit
@@ -24,6 +24,8 @@ Use this skill when the request touches R package housekeeping:
 - Checking the `# nocov start` / `# nocov end` markers of a file or package
 - Finding path-like arguments of exported functions that default to a concrete
   location, which CRAN rejects
+- Checking that exported functions have a roxygen `@return` tag
+- Finding `\dontrun{}` tags in roxygen `@examples` sections
 - Converting pipes, `function()` ↔ `\(`, integer literals, non-ASCII literals, Rmd chunk headers
 - Adding, showing, or formatting `NEWS.md` entries
 - Creating or validating r-lib style `standalone-*.R` files
@@ -48,7 +50,8 @@ CRAN submission mechanics beyond the functions listed here.
    `convert_pipe`, `optimize_rmd_yaml` act on one file. The matching `package_*`
    function walks the package. `dirs` defaults to `c("R", "tests/testthat")` for
    `package_lost_glue_brace()` and `package_print_and_cat()`, and to `"R"` for
-   `package_unmatched_nocov_marker()`, `package_fn_arg_path()` and the
+   `package_unmatched_nocov_marker()`, `package_fn_arg_path()`,
+   `package_check_roxy_return()`, `package_detect_dontrun()` and the
    converters; pass `dirs` to widen it. Choose the package-level function
    whenever more than one file is involved.
 3. **Results are reported with `cli` and returned invisibly.** Wrap calls in
@@ -72,13 +75,19 @@ rpkgkit::package_lost_glue_brace()      # report lost {} in glue/cli
 rpkgkit::package_print_and_cat(fix = TRUE)  # print()/cat() -> message()
 rpkgkit::package_unmatched_nocov_marker()   # report unmatched nocov markers
 rpkgkit::package_fn_arg_path()          # report `path = "."` on exported functions
+rpkgkit::package_check_roxy_return()    # report exports without a roxygen @return
+rpkgkit::package_detect_dontrun()       # report \dontrun{} in roxygen @examples
 rpkgkit::package_convert_pipe(direction = "to_base")
 rpkgkit::package_convert_int_literals()
 rpkgkit::air_format()                   # format last
 ```
 
 Run `package_*` converters one at a time and inspect the diff in between; they all
-rewrite files on disk. Format only after all conversions are done.
+rewrite files on disk. Format only after all conversions are done. The four
+roxygen checks (`check_roxy_return()` / `package_check_roxy_return()` and
+`detect_dontrun()` / `package_detect_dontrun()`) are read-only, so they can be
+run at any point; they skip inherited roxygen blocks (`@rdname`, `@describeIn`,
+`@inheritDoc`) and only inspect `@examples` / `@examplesIf` for `\dontrun{}`.
 
 ## Workflow: formatting and table layout
 

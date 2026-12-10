@@ -242,7 +242,7 @@ resolve_pattern_fn_names <- function(
     function(x) {
       tryCatch(
         {
-          grepl(x, "", perl = TRUE)
+          suppressWarnings(grepl(x, "", perl = TRUE))
           TRUE
         },
         error = function(e) FALSE

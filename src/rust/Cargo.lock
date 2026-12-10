@@ -228,9 +228,11 @@ name = "rpkgkit"
 version = "0.2.0"
 dependencies = [
  "extendr-api",
+ "rpkgkit-check-roxy-return",
  "rpkgkit-convert-func-syntax",
  "rpkgkit-convert-int-literal",
  "rpkgkit-convert-pipe",
+ "rpkgkit-detect-dontrun",
  "rpkgkit-detect-fn-arg-path",
  "rpkgkit-detect-lost-glue-brace",
  "rpkgkit-detect-print-and-cat",
@@ -244,6 +246,14 @@ dependencies = [
  "rpkgkit-use-r",
  "rpkgkit-use-vendor",
  "rpkgkit-zeallot",
+]
+
+[[package]]
+name = "rpkgkit-check-roxy-return"
+version = "0.2.0"
+dependencies = [
+ "extendr-api",
+ "rpkgkit-r-syntax",
 ]
 
 [[package]]
@@ -265,6 +275,15 @@ name = "rpkgkit-convert-pipe"
 version = "0.2.0"
 dependencies = [
  "extendr-api",
+ "rpkgkit-r-syntax",
+]
+
+[[package]]
+name = "rpkgkit-detect-dontrun"
+version = "0.2.0"
+dependencies = [
+ "extendr-api",
+ "regex",
  "rpkgkit-r-syntax",
 ]
 

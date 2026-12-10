@@ -165,7 +165,7 @@ test_that("create_standalone aborts when target file already exists", {
 
 test_that("create_standalone handles git error gracefully", {
   tmp <- tempfile("standalone_test")
-  dir.create(tmp)
+  dir.create(file.path(tmp, "R"), recursive = TRUE)
   on.exit(unlink(tmp, recursive = TRUE))
 
   local_mocked_bindings(
@@ -249,7 +249,7 @@ test_that("create_standalone uses default path when path is NULL and rstudioapi 
 
 test_that("create_standalone determines git repo from package path", {
   tmp <- tempfile("standalone_test")
-  dir.create(tmp)
+  dir.create(file.path(tmp, "R"), recursive = TRUE)
   on.exit(unlink(tmp, recursive = TRUE))
 
   local_mocked_bindings(

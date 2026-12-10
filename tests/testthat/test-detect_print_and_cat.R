@@ -358,7 +358,11 @@ test_that("package_print_and_cat with test_included = FALSE skips tests", {
     file.path(pkg, "DESCRIPTION")
   )
 
-  expect_true(package_print_and_cat(pkg, test_included = FALSE))
+  expect_warning(
+    result <- package_print_and_cat(pkg, test_included = FALSE),
+    "deprecated"
+  )
+  expect_true(result)
 })
 
 test_that("package_print_and_cat returns invisibly", {

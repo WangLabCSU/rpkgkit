@@ -7,9 +7,11 @@
 
 use extendr_api::prelude::*;
 
+pub use rpkgkit_check_roxy_return as check_roxy_return;
 pub use rpkgkit_convert_func_syntax as convert_func_syntax;
 pub use rpkgkit_convert_int_literal as convert_int_literal;
 pub use rpkgkit_convert_pipe as convert_pipe;
+pub use rpkgkit_detect_dontrun as detect_dontrun;
 pub use rpkgkit_detect_fn_arg_path as detect_fn_arg_path;
 pub use rpkgkit_detect_lost_glue_brace as detect_lost_glue_brace;
 pub use rpkgkit_detect_print_and_cat as detect_print_and_cat;
@@ -29,9 +31,11 @@ pub use rpkgkit_zeallot as zeallot;
 // See corresponding C code in `entrypoint.c`.
 extendr_module! {
     mod rpkgkit;
+    use check_roxy_return;
     use convert_func_syntax;
     use convert_int_literal;
     use convert_pipe;
+    use detect_dontrun;
     use detect_fn_arg_path;
     use detect_lost_glue_brace;
     use detect_print_and_cat;

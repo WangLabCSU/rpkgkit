@@ -46,6 +46,8 @@ Suggests:
     yaml
 VignetteBuilder: knitr
 Config/testthat/edition: 3
+Config/testthat/parallel: true
+Config/testthat/start-first: convert*, detect*, package*, use*, get*, create*
 Config/usethis/last-upkeep: 2026-06-29
 Copyright: Jacob Scott, Christopher T. Kenny, and Sebastian Lammers (for
     the pedant code included in R/vendor-pedant.R); Diego Hernangómez (for

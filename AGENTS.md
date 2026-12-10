@@ -36,3 +36,7 @@ After changing this repo or pulling a reference, re-index:
   /data/home/yyx/Project/rpkgkit-refs/reindex.sh
 
 Details and the pinned corpus manifest: `.codebuddy/skills/xerj-reference-coding/SKILL.md`.
+
+# Rust coding
+
+rustfmt + clippy + cargo-nextest + cargo-deny + bacon

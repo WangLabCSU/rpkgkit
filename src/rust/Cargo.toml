@@ -16,10 +16,12 @@ path = 'document.rs'
 
 [workspace]
 members = [
+    'crates/check-roxy-return',
     'crates/convert-func-syntax',
     'crates/convert-int-literal',
     'crates/convert-pipe',
     'crates/detect-fn-arg-path',
+    'crates/detect-dontrun',
     'crates/detect-lost-glue-brace',
     'crates/detect-print-and-cat',
     'crates/detect-unmatch-nocov-marker',
@@ -41,6 +43,8 @@ extendr-ffi = '0.9.0'
 regex = "1.13.1"
 serde_json = "1.0"
 ureq = { version = "3.5", default-features = false, features = [ "rustls" ] }
+rpkgkit-check-roxy-return = { path = 'crates/check-roxy-return' }
+rpkgkit-detect-dontrun = { path = 'crates/detect-dontrun' }
 rpkgkit-convert-func-syntax = { path = 'crates/convert-func-syntax' }
 rpkgkit-convert-int-literal = { path = 'crates/convert-int-literal' }
 rpkgkit-convert-pipe = { path = 'crates/convert-pipe' }
@@ -61,10 +65,12 @@ rpkgkit-zeallot = { path = 'crates/zeallot' }
 
 [dependencies]
 extendr-api.workspace = true
+rpkgkit-check-roxy-return.workspace = true
 rpkgkit-convert-func-syntax.workspace = true
 rpkgkit-convert-int-literal.workspace = true
 rpkgkit-convert-pipe.workspace = true
 rpkgkit-detect-fn-arg-path.workspace = true
+rpkgkit-detect-dontrun.workspace = true
 rpkgkit-detect-lost-glue-brace.workspace = true
 rpkgkit-detect-print-and-cat.workspace = true
 rpkgkit-detect-unmatch-nocov-marker.workspace = true

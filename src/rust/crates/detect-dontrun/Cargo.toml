@@ -1,0 +1,15 @@
+[package]
+name = "rpkgkit-detect-dontrun"
+version = "0.2.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT"
+publish = false
+
+[lib]
+name = "rpkgkit_detect_dontrun"
+
+[dependencies]
+extendr-api.workspace = true
+regex.workspace = true
+rpkgkit-r-syntax.workspace = true
