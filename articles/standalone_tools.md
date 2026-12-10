@@ -238,7 +238,7 @@ library(rpkgkit)
 dir <- file.path(tempdir(), "R")
 dir.create(dir, recursive = TRUE)
 create_standalone("foo", path = dir, open = FALSE)
-#> ✔ Created standalone file: /tmp/RtmpDr0p9s/R/standalone-foo.R
+#> ✔ Created standalone file: /tmp/RtmpXzutGS/R/standalone-foo.R
 ```
 
 ### Validate the standalone file layout
@@ -288,5 +288,5 @@ add_changelog_in_standalone(
   path = file.path(dir, "standalone-foo.R"),
   "Added foo function"
 )
-#> ✔ Added changelog entry (2026-12-10) for /tmp/RtmpDr0p9s/R/standalone-foo.R.
+#> ✔ Added changelog entry (2026-12-10) for /tmp/RtmpXzutGS/R/standalone-foo.R.
 ```

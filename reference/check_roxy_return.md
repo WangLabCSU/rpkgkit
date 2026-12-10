@@ -73,10 +73,10 @@ writeLines(c(
   "add <- function(x, y) x + y"
 ), file)
 check_roxy_return(file)
-#> /tmp/RtmpwQMXaJ/file25ce7658b423.R:3:8 add(): missing `@return`
+#> /tmp/RtmpPMChXK/file24e0773b3ef7.R:3:8 add(): missing `@return`
 #> add <- function(x, y) x + y
 #>        ^^^^^^^^
-#> ✖ Found 1 exported function without `@return` in file25ce7658b423.R.
+#> ✖ Found 1 exported function without `@return` in file24e0773b3ef7.R.
 
 writeLines(c(
   "#' Add two numbers",
@@ -85,6 +85,6 @@ writeLines(c(
   "add <- function(x, y) x + y"
 ), file)
 check_roxy_return(file)
-#> ✔ All exported functions in file25ce7658b423.R have `@return`.
+#> ✔ All exported functions in file24e0773b3ef7.R have `@return`.
 # }
 ```

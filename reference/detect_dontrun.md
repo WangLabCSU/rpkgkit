@@ -76,9 +76,9 @@ writeLines(c(
   "f <- function() 1"
 ), file)
 detect_dontrun(file)
-#> /tmp/RtmpwQMXaJ/file25ce92249f8.R:3:4 `\dontrun{`
+#> /tmp/RtmpPMChXK/file24e048d995cc.R:3:4 `\dontrun{`
 #> #' \dontrun{
 #>    ^^^^^^^^^
-#> ✖ Found 1 `dontrun` tag in file25ce92249f8.R.
+#> ✖ Found 1 `dontrun` tag in file24e048d995cc.R.
 # }
 ```
