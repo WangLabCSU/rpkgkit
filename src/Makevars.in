@@ -53,6 +53,7 @@ $(STATLIB):
 
 	export CARGO_HOME=$(CARGOTMP) && \
 	export PATH="$(PATH):$(HOME)/.cargo/bin" && \
+	export LD_LIBRARY_PATH="$(R_HOME)/lib$(R_ARCH)$${LD_LIBRARY_PATH:+:$$LD_LIBRARY_PATH}" && \
 	cargo run @CRAN_FLAGS@ --bin document --manifest-path=./rust/Cargo.toml --target-dir $(TARGET_DIR) @TARGET@
 
 	# Always clean up CARGOTMP

@@ -40,7 +40,9 @@
 #'   when the user confirmed.
 #'
 #' @examples
+#' \donttest{
 #' checkbox(c("apple", "banana", "cherry"))
+#' }
 #' @noRd
 checkbox <- function(
   choices,

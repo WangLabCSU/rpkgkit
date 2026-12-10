@@ -3,9 +3,11 @@
 # Run on its own from the package root with:
 #   testthat::test_file("tests/testthat/test-standalone-checkbox.R")
 #
-# The implementation is sourced into a private environment so these tests do
-# not require the package to be installed or attached. interactive() and
-# readline() are mocked to script the console input.
+# The implementation is loaded into a private environment. interactive(),
+# readline(), and message() are mocked there to script console input and
+# capture output without touching global state. When the source tree is
+# unavailable (e.g. R CMD check), the function is taken from the installed
+# namespace instead.
 
 checkbox_source_path <- function() {
   candidates <- c(
@@ -14,18 +16,31 @@ checkbox_source_path <- function() {
   )
   found <- candidates[file.exists(candidates)]
   if (!length(found)) {
-    stop("Cannot find R/standalone-checkbox.R from ", getwd())
+    return(NULL)
   }
   normalizePath(found[[1L]])
 }
 
-# Each call gets a fresh environment: interactive() and readline() are bound
-# there before the implementation is sourced, so no global state is modified.
-load_checkbox <- function(interact = TRUE, readline_fn = base::readline) {
+# Each call gets a fresh environment with interactive(), readline(), and
+# message() mocked before the implementation is loaded.
+load_checkbox <- function(
+  interact = TRUE,
+  readline_fn = base::readline,
+  message_fn = base::message
+) {
   env <- new.env(parent = baseenv())
   env$interactive <- function() interact
   env$readline <- readline_fn
-  sys.source(checkbox_source_path(), envir = env)
+  env$message <- message_fn
+
+  path <- checkbox_source_path()
+  if (!is.null(path)) {
+    sys.source(path, envir = env)
+  } else {
+    checkbox_fn <- get("checkbox", envir = asNamespace("rpkgkit"))
+    environment(checkbox_fn) <- env
+    env$checkbox <- checkbox_fn
+  }
   env$checkbox
 }
 
@@ -33,6 +48,7 @@ run_checkbox <- function(answers, choices, selected = NULL, prompt = NULL) {
   script <- as.character(answers)
   pos <- 0L
   prompts <- character()
+  messages <- character()
 
   readline_mock <- function(text) {
     prompts <<- c(prompts, text)
@@ -43,7 +59,19 @@ run_checkbox <- function(answers, choices, selected = NULL, prompt = NULL) {
     script[[pos]]
   }
 
-  checkbox <- load_checkbox(readline_fn = readline_mock)
+  message_mock <- function(..., domain = NULL, appendLF = TRUE) {
+    msg <- paste0(..., collapse = "")
+    if (appendLF) {
+      msg <- paste0(msg, "\n")
+    }
+    messages <<- c(messages, strsplit(msg, "\n", fixed = TRUE)[[1L]])
+    invisible(NULL)
+  }
+
+  checkbox <- load_checkbox(
+    readline_fn = readline_mock,
+    message_fn = message_mock
+  )
   args <- list(choices)
   if (!is.null(selected)) {
     args$selected <- selected
@@ -52,10 +80,7 @@ run_checkbox <- function(answers, choices, selected = NULL, prompt = NULL) {
     args$prompt <- prompt
   }
 
-  messages <- capture.output(
-    out <- do.call(checkbox, args),
-    type = "message"
-  )
+  out <- do.call(checkbox, args)
 
   list(value = out, prompts = prompts, messages = messages)
 }
