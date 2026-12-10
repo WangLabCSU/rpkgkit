@@ -35,6 +35,16 @@ The following functions help you to create and maintain an R package.
 - [`check_pkgdown_reference()`](https://wanglabcsu.github.io/rpkgkit/reference/check_pkgdown_reference.md)
   : Check that all exported functions are listed in pkgdown reference
 
+- [`package_check_roxy_return()`](https://wanglabcsu.github.io/rpkgkit/reference/check_roxy_return.md)
+  [`check_roxy_return()`](https://wanglabcsu.github.io/rpkgkit/reference/check_roxy_return.md)
+  :
+
+  Check Exported Functions for `@return` Documentation (CRAN Policy)
+
+- [`package_detect_dontrun()`](https://wanglabcsu.github.io/rpkgkit/reference/detect_dontrun.md)
+  [`detect_dontrun()`](https://wanglabcsu.github.io/rpkgkit/reference/detect_dontrun.md)
+  : Detect dontrun Tags in roxygen2 Documentation
+
 - [`convert_func_syntax()`](https://wanglabcsu.github.io/rpkgkit/reference/convert_func_syntax.md)
   :
 

@@ -39,6 +39,18 @@
     </div>
 
     <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.1" id="rpkgkit-021-2026-12-09">rpkgkit 0.2.1 (2026-12-09)<a class="anchor" aria-label="anchor" href="#rpkgkit-021-2026-12-09"></a></h2>
+<div class="section level3">
+<h3 id="new-features-0-2-1">NEW FEATURES<a class="anchor" aria-label="anchor" href="#new-features-0-2-1"></a></h3>
+<ul><li>Added <code><a href="../reference/check_roxy_return.html">check_roxy_return()</a></code> and <code><a href="../reference/check_roxy_return.html">package_check_roxy_return()</a></code> to report exported functions whose roxygen block has no <code>@return</code> (or <code>@returns</code>) tag, which CRAN requires. Blocks inheriting documentation through <code>@rdname</code>, <code>@describeIn</code> or <code>@inheritDoc</code> are skipped because their generated <code>.Rd</code> page gets the tag from the target block, and tags inside string literals or ordinary comments are ignored by the Rust tokenizer.</li>
+<li>Added <code><a href="../reference/detect_dontrun.html">detect_dontrun()</a></code> and <code><a href="../reference/detect_dontrun.html">package_detect_dontrun()</a></code> to report <code>\dontrun{}</code> tags in roxygen <code>@examples</code> and <code>@examplesIf</code> sections, which CRAN discourages because the code is silently skipped during checking. Tags in other sections, ordinary comments and string literals are ignored. Both pairs follow the usual split: the single-file functions accept <code>path = NULL</code> for the active document in RStudio/Positron, while the package-wide functions scan <code>dirs</code> (default <code>"R"</code>) with a progress bar and an aggregated summary. All four print <code>cli</code> diagnostics with file, line, column and a caret under the offending tag, and return <code>TRUE</code>/<code>FALSE</code> invisibly.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="documentation-0-2-1">DOCUMENTATION<a class="anchor" aria-label="anchor" href="#documentation-0-2-1"></a></h3>
+<ul><li>The cheat sheet moved out of the README into a new <code>cheatsheet</code> vignette, which also lists the four new checkers; the translated READMEs point at it too. The <code>code_convertion</code> vignette gained sections on checking <code>@return</code> tags and detecting <code>\dontrun{}</code>, and the bundled agent skill covers both new function pairs.</li>
+</ul></div>
+</div>
+    <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.0" id="rpkgkit-020-2026-12-01">rpkgkit 0.2.0 (2026-12-01)<a class="anchor" aria-label="anchor" href="#rpkgkit-020-2026-12-01"></a></h2>
 <div class="section level3">
 <h3 id="new-features-0-2-0">NEW FEATURES<a class="anchor" aria-label="anchor" href="#new-features-0-2-0"></a></h3>

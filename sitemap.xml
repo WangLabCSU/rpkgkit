@@ -6,6 +6,7 @@
 <url><loc>https://wanglabcsu.github.io/rpkgkit/LICENSE-text.html</loc></url>
 <url><loc>https://wanglabcsu.github.io/rpkgkit/LICENSE.html</loc></url>
 <url><loc>https://wanglabcsu.github.io/rpkgkit/SUPPORT.html</loc></url>
+<url><loc>https://wanglabcsu.github.io/rpkgkit/articles/cheatsheet.html</loc></url>
 <url><loc>https://wanglabcsu.github.io/rpkgkit/articles/code_convertion.html</loc></url>
 <url><loc>https://wanglabcsu.github.io/rpkgkit/articles/index.html</loc></url>
 <url><loc>https://wanglabcsu.github.io/rpkgkit/articles/news.html</loc></url>
@@ -31,6 +32,7 @@
 <url><loc>https://wanglabcsu.github.io/rpkgkit/reference/cfs_transform_text_rs.html</loc></url>
 <url><loc>https://wanglabcsu.github.io/rpkgkit/reference/check_air_installed.html</loc></url>
 <url><loc>https://wanglabcsu.github.io/rpkgkit/reference/check_pkgdown_reference.html</loc></url>
+<url><loc>https://wanglabcsu.github.io/rpkgkit/reference/check_roxy_return.html</loc></url>
 <url><loc>https://wanglabcsu.github.io/rpkgkit/reference/check_standalone.html</loc></url>
 <url><loc>https://wanglabcsu.github.io/rpkgkit/reference/check_sysdeps.html</loc></url>
 <url><loc>https://wanglabcsu.github.io/rpkgkit/reference/cil_process_text_rs.html</loc></url>
@@ -42,7 +44,10 @@
 <url><loc>https://wanglabcsu.github.io/rpkgkit/reference/cp_process_text_rs.html</loc></url>
 <url><loc>https://wanglabcsu.github.io/rpkgkit/reference/cp_rewrite_line_rs.html</loc></url>
 <url><loc>https://wanglabcsu.github.io/rpkgkit/reference/create_standalone.html</loc></url>
+<url><loc>https://wanglabcsu.github.io/rpkgkit/reference/crr_find_missing_return_rs.html</loc></url>
 <url><loc>https://wanglabcsu.github.io/rpkgkit/reference/current_packages.html</loc></url>
+<url><loc>https://wanglabcsu.github.io/rpkgkit/reference/ddr_find_dontrun_rs.html</loc></url>
+<url><loc>https://wanglabcsu.github.io/rpkgkit/reference/detect_dontrun.html</loc></url>
 <url><loc>https://wanglabcsu.github.io/rpkgkit/reference/detect_fn_arg_path.html</loc></url>
 <url><loc>https://wanglabcsu.github.io/rpkgkit/reference/detect_lost_glue_brace.html</loc></url>
 <url><loc>https://wanglabcsu.github.io/rpkgkit/reference/detect_print_and_cat.html</loc></url>

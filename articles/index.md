@@ -2,6 +2,8 @@
 
 ### Vignettes
 
+- [Function Cheat
+  Sheet](https://wanglabcsu.github.io/rpkgkit/articles/cheatsheet.md):
 - [Code
   Convertion](https://wanglabcsu.github.io/rpkgkit/articles/code_convertion.md):
 - [Edit NEWS](https://wanglabcsu.github.io/rpkgkit/articles/news.md):

@@ -1,5 +1,41 @@
 # Changelog
 
+## rpkgkit 0.2.1 (2026-12-09)
+
+### NEW FEATURES
+
+- Added
+  [`check_roxy_return()`](https://wanglabcsu.github.io/rpkgkit/reference/check_roxy_return.md)
+  and
+  [`package_check_roxy_return()`](https://wanglabcsu.github.io/rpkgkit/reference/check_roxy_return.md)
+  to report exported functions whose roxygen block has no `@return` (or
+  `@returns`) tag, which CRAN requires. Blocks inheriting documentation
+  through `@rdname`, `@describeIn` or `@inheritDoc` are skipped because
+  their generated `.Rd` page gets the tag from the target block, and
+  tags inside string literals or ordinary comments are ignored by the
+  Rust tokenizer.
+- Added
+  [`detect_dontrun()`](https://wanglabcsu.github.io/rpkgkit/reference/detect_dontrun.md)
+  and
+  [`package_detect_dontrun()`](https://wanglabcsu.github.io/rpkgkit/reference/detect_dontrun.md)
+  to report `\dontrun{}` tags in roxygen `@examples` and `@examplesIf`
+  sections, which CRAN discourages because the code is silently skipped
+  during checking. Tags in other sections, ordinary comments and string
+  literals are ignored. Both pairs follow the usual split: the
+  single-file functions accept `path = NULL` for the active document in
+  RStudio/Positron, while the package-wide functions scan `dirs`
+  (default `"R"`) with a progress bar and an aggregated summary. All
+  four print `cli` diagnostics with file, line, column and a caret under
+  the offending tag, and return `TRUE`/`FALSE` invisibly.
+
+### DOCUMENTATION
+
+- The cheat sheet moved out of the README into a new `cheatsheet`
+  vignette, which also lists the four new checkers; the translated
+  READMEs point at it too. The `code_convertion` vignette gained
+  sections on checking `@return` tags and detecting `\dontrun{}`, and
+  the bundled agent skill covers both new function pairs.
+
 ## rpkgkit 0.2.0 (2026-12-01)
 
 ### NEW FEATURES

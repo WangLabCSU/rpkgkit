@@ -47,3 +47,7 @@ After changing this repo or pulling a reference, re-index:
 
 Details and the pinned corpus manifest:
 `.codebuddy/skills/xerj-reference-coding/SKILL.md`.
+
+# Rust coding
+
+rustfmt + clippy + cargo-nextest + cargo-deny + bacon

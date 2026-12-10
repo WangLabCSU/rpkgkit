@@ -96,10 +96,10 @@ otherwise.
 file <- tempfile(fileext = ".R")
 writeLines('read_it <- function(path = "~/data.csv", n = 1) NULL', file)
 detect_fn_arg_path(file)
-#> /tmp/RtmpwfHxXH/file21682b3755b9.R:1:21 read_it(): `path` defaults to
+#> /tmp/RtmpwQMXaJ/file25ce6862459b.R:1:21 read_it(): `path` defaults to
 #> "~/data.csv"
 #> read_it <- function(path = "~/data.csv", n = 1) NULL
 #>                     ^^^^^^^^^^^^^^^^^^^
-#> ✖ Found 1 argument with a default path in /tmp/RtmpwfHxXH/file21682b3755b9.R
+#> ✖ Found 1 argument with a default path in /tmp/RtmpwQMXaJ/file25ce6862459b.R
 # }
 ```

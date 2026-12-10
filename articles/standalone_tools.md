@@ -238,7 +238,7 @@ library(rpkgkit)
 dir <- file.path(tempdir(), "R")
 dir.create(dir, recursive = TRUE)
 create_standalone("foo", path = dir, open = FALSE)
-#> ✔ Created standalone file: /tmp/RtmpQqi6uC/R/standalone-foo.R
+#> ✔ Created standalone file: /tmp/RtmpDr0p9s/R/standalone-foo.R
 ```
 
 ### Validate the standalone file layout
@@ -277,7 +277,7 @@ After editing standalone files, refresh their `last-updated` field:
 ``` r
 
 update_time_in_standalone(path = file.path(dir, "standalone-foo.R"))
-#> ✔ Updated last-updated to "2026-12-02" in 1 file.
+#> ✔ Updated last-updated to "2026-12-10" in 1 file.
 ```
 
 Add a dated changelog entry to one or more standalone files:
@@ -288,5 +288,5 @@ add_changelog_in_standalone(
   path = file.path(dir, "standalone-foo.R"),
   "Added foo function"
 )
-#> ✔ Added changelog entry (2026-12-02) for /tmp/RtmpQqi6uC/R/standalone-foo.R.
+#> ✔ Added changelog entry (2026-12-10) for /tmp/RtmpDr0p9s/R/standalone-foo.R.
 ```

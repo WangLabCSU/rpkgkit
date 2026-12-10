@@ -26,7 +26,7 @@ writeLines(
 )
 
 make_func_call_explicit(file, use_packages = "dplyr")
-#> ✔ Successfully made function call explicit in /tmp/RtmpBvVEzC/file2a2617ea94c6.R
+#> ✔ Successfully made function call explicit in /tmp/RtmpsW2Ynu/file2ee73813dc66.R
 readLines(file) |> cli::cli_code()
 #> dplyr::starwars |>
 #>   dplyr::mutate(name, bmi = mass / ((height / 100)^2)) |>
@@ -73,7 +73,7 @@ applies this transformation across a package.
 file <- tempfile(fileext = ".R")
 writeLines("vapply(1:9, function(x) x * 2, numeric(1))", file)
 make_func_arg_explicit(file)
-#> ✔ Made function arguments explicit in /tmp/RtmpBvVEzC/file2a265b122e32.R
+#> ✔ Made function arguments explicit in /tmp/RtmpsW2Ynu/file2ee72633607e.R
 readLines(file) |> cli::cli_code()
 #> vapply(X = 1:9, FUN = function(x) x * 2, FUN.VALUE = numeric(length = 1))
 ```
@@ -89,7 +89,7 @@ to apply a naming style to function definitions in a file.
 file <- tempfile(fileext = ".R")
 writeLines("this_is_a_function <- function() message('Hello, world')", file)
 rename_func(file, style = "camelCase")
-#> ✔ Renamed 1 function to "camelCase" style in /tmp/RtmpBvVEzC/file2a26507d6fd2.R
+#> ✔ Renamed 1 function to "camelCase" style in /tmp/RtmpsW2Ynu/file2ee7442bbe63.R
 readLines(file) |> cli::cli_code()
 #> thisIsAFunction <- function() message('Hello, world')
 ```
@@ -120,7 +120,7 @@ detect_print_and_cat(file)
 ``` r
 
 detect_print_and_cat(file, fix = TRUE)
-#> ✔ Fixed 1 line in file2a2669a5c2d2.R.
+#> ✔ Fixed 1 line in file2ee769772d53.R.
 #> print('Hello, world') [message]
 #> ^^^^^^
 #> print('Hello, world') [message]
@@ -221,15 +221,15 @@ writeLines(
 )
 
 detect_fn_arg_path(file)
-#> /tmp/RtmpBvVEzC/file2a265a70a2df.R:1:22 read_csv(): `path` defaults to
+#> /tmp/RtmpsW2Ynu/file2ee71ffedcdd.R:1:22 read_csv(): `path` defaults to
 #> "~/data.csv"
 #> read_csv <- function(path = "~/data.csv", n = 1L) NULL
 #>                      ^^^^^^^^^^^^^^^^^^^
-#> /tmp/RtmpBvVEzC/file2a265a70a2df.R:2:22 read_all(): `file` defaults to
+#> /tmp/RtmpsW2Ynu/file2ee71ffedcdd.R:2:22 read_all(): `file` defaults to
 #> "data.txt"
 #> read_all <- function(file = "data.txt") NULL
 #>                      ^^^^^^^^^^^^^^^^^
-#> ✖ Found 2 arguments with a default path in /tmp/RtmpBvVEzC/file2a265a70a2df.R
+#> ✖ Found 2 arguments with a default path in /tmp/RtmpsW2Ynu/file2ee71ffedcdd.R
 ```
 
 An argument is reported when its name matches `arg_pattern` and its
@@ -240,11 +240,11 @@ the pattern when a loose match is not wanted:
 ``` r
 
 detect_fn_arg_path(file, arg_pattern = "^path$")
-#> /tmp/RtmpBvVEzC/file2a265a70a2df.R:1:22 read_csv(): `path` defaults to
+#> /tmp/RtmpsW2Ynu/file2ee71ffedcdd.R:1:22 read_csv(): `path` defaults to
 #> "~/data.csv"
 #> read_csv <- function(path = "~/data.csv", n = 1L) NULL
 #>                      ^^^^^^^^^^^^^^^^^^^
-#> ✖ Found 1 argument with a default path in /tmp/RtmpBvVEzC/file2a265a70a2df.R
+#> ✖ Found 1 argument with a default path in /tmp/RtmpsW2Ynu/file2ee71ffedcdd.R
 ```
 
 [`detect_fn_arg_path()`](https://wanglabcsu.github.io/rpkgkit/reference/detect_fn_arg_path.md)
@@ -258,6 +258,89 @@ all the occurrences at once:
 package_fn_arg_path()
 ```
 
+## Check `@return` in exported functions
+
+CRAN requires the roxygen2 documentation of every exported function to
+carry a `@return` (or `@returns`) tag.
+[`check_roxy_return()`](https://wanglabcsu.github.io/rpkgkit/reference/check_roxy_return.md)
+checks one file;
+[`package_check_roxy_return()`](https://wanglabcsu.github.io/rpkgkit/reference/check_roxy_return.md)
+scans every `.R` file under the package’s `dirs` (default `"R"`). Blocks
+inheriting documentation through `@rdname`, `@describeIn` or
+`@inheritDoc` are skipped, because their generated `.Rd` page gets the
+tag from the target block.
+
+``` r
+
+file <- tempfile(fileext = ".R")
+writeLines(
+  c(
+    "#' Add two numbers",
+    "#' @export",
+    "add <- function(x, y) x + y"
+  ),
+  file
+)
+check_roxy_return(file)
+#> /tmp/RtmpsW2Ynu/file2ee76ea82175.R:3:8 add(): missing `@return`
+#> add <- function(x, y) x + y
+#>        ^^^^^^^^
+#> ✖ Found 1 exported function without `@return` in file2ee76ea82175.R.
+
+writeLines(
+  c(
+    "#' Add two numbers",
+    "#' @export",
+    "#' @return The sum of x and y.",
+    "add <- function(x, y) x + y"
+  ),
+  file
+)
+check_roxy_return(file)
+#> ✔ All exported functions in file2ee76ea82175.R have `@return`.
+```
+
+Both functions are read-only: they print a cli report with the file,
+line and column of each offending definition, and return `TRUE` or
+`FALSE` invisibly.
+
+## Detect `\dontrun{}` in roxygen examples
+
+CRAN discourages the `\dontrun{}` Rd macro because it silently skips the
+example code instead of checking it.
+[`detect_dontrun()`](https://wanglabcsu.github.io/rpkgkit/reference/detect_dontrun.md)
+inspects one file and
+[`package_detect_dontrun()`](https://wanglabcsu.github.io/rpkgkit/reference/detect_dontrun.md)
+scans a package. Only roxygen `#'` lines inside an `@examples` or
+`@examplesIf` section are examined, so a tag in another section, in an
+ordinary comment or in a string literal is ignored.
+
+``` r
+
+file <- tempfile(fileext = ".R")
+tag <- paste0("\\", "dontrun{")
+writeLines(
+  c(
+    "#' Title",
+    "#' @examples",
+    paste0("#' ", tag),
+    "#' f()",
+    "#' }",
+    "f <- function() 1"
+  ),
+  file
+)
+detect_dontrun(file)
+#> /tmp/RtmpsW2Ynu/file2ee72757d311.R:3:4 `\dontrun{`
+#> #' \dontrun{
+#>    ^^^^^^^^^
+#> ✖ Found 1 `dontrun` tag in file2ee72757d311.R.
+```
+
+The report marks the tag with a caret and returns `FALSE` invisibly
+until the example is rewritten in a form that can run during
+`R CMD check`.
+
 ## Convert function syntax
 
 Convert between `function()` and the short `\()` syntax.
@@ -267,7 +350,7 @@ Convert between `function()` and the short `\()` syntax.
 file <- tempfile(fileext = ".R")
 writeLines("f <- function(x) x^2", file)
 convert_func_syntax(file, "to_lambda")
-#> ✔ Converted function definitions in /tmp/RtmpBvVEzC/file2a26c8e883e.R to "to_lambda"
+#> ✔ Converted function definitions in /tmp/RtmpsW2Ynu/file2ee74e4db39a.R to "to_lambda"
 readLines(file) |> cli::cli_code()
 #> f <- \(x) x^2
 ```
@@ -275,7 +358,7 @@ readLines(file) |> cli::cli_code()
 ``` r
 
 convert_func_syntax(file, "to_explicit")
-#> ✔ Converted function definitions in /tmp/RtmpBvVEzC/file2a26c8e883e.R to "to_explicit"
+#> ✔ Converted function definitions in /tmp/RtmpsW2Ynu/file2ee74e4db39a.R to "to_explicit"
 readLines(file) |> cli::cli_code()
 #> f <- function(x) x^2
 ```
@@ -293,7 +376,7 @@ writeLines(c("```{r, echo=TRUE, fig.width=10}", "x <- 1", "```"), file)
 convert_knitr_chunk_header(file)
 ```
 
-    #> ℹ Converting knitr chunk headers in /tmp/RtmpBvVEzC/file2a26551ea5d.Rmd
+    #> ℹ Converting knitr chunk headers in /tmp/RtmpsW2Ynu/file2ee7156cde5c.Rmd
     readLines(file) |> cli::cli_code()
 
     #> ```{r}
@@ -313,7 +396,7 @@ and the other magrittr operators (`%<>%`, `%$%`) are left unchanged.
 file <- tempfile(fileext = ".R")
 writeLines("mtcars %>% dplyr::filter(cyl > 4)", file)
 convert_pipe(file, direction = "to_base")
-#> ✔ Converted pipes in /tmp/RtmpBvVEzC/file2a265ba05560.R ("to_base")
+#> ✔ Converted pipes in /tmp/RtmpsW2Ynu/file2ee7f95f204.R ("to_base")
 readLines(file) |> cli::cli_code()
 #> mtcars |> dplyr::filter(cyl > 4)
 ```
@@ -338,7 +421,7 @@ floating-point values, and existing suffixes unchanged.
 file <- tempfile(fileext = ".R")
 writeLines("x <- seq_len(10) # length 10", file)
 convert_int_literals(file)
-#> ✔ Added explicit integer suffixes in /tmp/RtmpBvVEzC/file2a262e1967a2.R
+#> ✔ Added explicit integer suffixes in /tmp/RtmpsW2Ynu/file2ee722c63055.R
 readLines(file) |> cli::cli_code()
 #> x <- seq_len(10L) # length 10
 ```
@@ -365,7 +448,7 @@ expression.
 file <- tempfile()
 writeLines("foo <- \\() message('滚滚长江东逝水')", file)
 convert_nonascii_code(file, overwrite = TRUE)
-#> ℹ Converted content written to /tmp/RtmpBvVEzC/file2a2674feb338
+#> ℹ Converted content written to /tmp/RtmpsW2Ynu/file2ee742e50481
 readLines(file) |> cli::cli_code()
 #> foo <- \() message('\u6eda\u6eda\u957f\u6c5f\u4e1c\u901d\u6c34')
 ```
