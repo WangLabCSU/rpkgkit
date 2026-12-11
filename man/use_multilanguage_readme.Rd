@@ -71,7 +71,7 @@ Unrecognised codes are used verbatim as badge labels.
 }
 
 \examples{
-\dontrun{
+\donttest{
 dir <- tempdir()
 usethis::create_package(dir)
 use_multilanguage_readme(path = dir)

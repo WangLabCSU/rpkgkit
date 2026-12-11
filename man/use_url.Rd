@@ -34,7 +34,7 @@ URL (a trailing \code{.git} suffix is removed).
 }
 }
 \examples{
-\dontrun{
+\donttest{
 tmpdir <- tempdir()
 usethis::create_package(path = tmpdir)
 use_url(

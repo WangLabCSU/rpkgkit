@@ -33,7 +33,7 @@
 #' @export
 #'
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' tmpdir <- tempdir()
 #' usethis::create_package(path = tmpdir)
 #' use_r_v4.1.0(path = tmpdir)

@@ -94,7 +94,7 @@ spaces, but it has to be the only thing on its line: a trailing
 }
 
 \examples{
-\dontrun{
+\donttest{
 # --- Single file ---
 temp <- tempfile(fileext = ".R")
 writeLines("tmp <- seq_len(10)", temp)

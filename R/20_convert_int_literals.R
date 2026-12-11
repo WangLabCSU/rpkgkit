@@ -67,7 +67,7 @@
 #' `x <- 1 # rpkgkit: not int` opts nothing out.
 #'
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' # --- Single file ---
 #' temp <- tempfile(fileext = ".R")
 #' writeLines("tmp <- seq_len(10)", temp)

@@ -35,7 +35,7 @@
 #' @export
 #'
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' temp <- tempdir()
 #' usethis::create_package(temp)
 #' use_workflow_rust_compatible_check(temp)

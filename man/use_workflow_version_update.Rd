@@ -62,7 +62,7 @@ literal version (for example \code{version.workspace = true}).
 }
 
 \examples{
-\dontrun{
+\donttest{
 temp <- tempdir()
 usethis::create_package(temp)
 use_workflow_version_update(temp)

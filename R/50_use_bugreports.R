@@ -20,7 +20,7 @@
 #' @export
 #'
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' tmpdir <- tempdir()
 #' usethis::create_package(path = tmpdir)
 #' use_bugreports(

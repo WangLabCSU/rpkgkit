@@ -32,7 +32,7 @@ push experimental changes, and each push to \code{main} will reset \code{test}
 to match \code{main} (as long as no unmerged work exists on \code{test}).
 }
 \examples{
-\dontrun{
+\donttest{
 temp <- tempdir()
 usethis::create_package(temp)
 use_workflow_test_branch(temp)

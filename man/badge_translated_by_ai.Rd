@@ -29,7 +29,7 @@ Each language entry consists of:
 }
 }
 \examples{
-\dontrun{
+\donttest{
 # All 19 languages
 badge_translated_by_ai()
 

@@ -28,7 +28,7 @@
 #' @export
 #'
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' dir <- tempdir()
 #' usethis::create_package(dir)
 #' use_zzz(dir)

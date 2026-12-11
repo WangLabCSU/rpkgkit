@@ -14,7 +14,7 @@
 #' @rdname news_md
 #'
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' temp <- tempdir()
 #' usethis::create_package(temp)
 #' file.create(file.path(temp, "NEWS.md"))

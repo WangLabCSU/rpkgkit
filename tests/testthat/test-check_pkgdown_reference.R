@@ -240,3 +240,151 @@ test_that("check_pkgdown_reference parses NAMESPACE export syntax correctly", {
   result <- check_pkgdown_reference(tmp)
   expect_equal(result, character())
 })
+
+test_that("check_pkgdown_reference matches quoted and backticked names", {
+  tmp <- tempfile("pkg_test")
+  dir.create(tmp)
+  on.exit(unlink(tmp, recursive = TRUE))
+
+  file.create(file.path(tmp, "_pkgdown.yml"))
+  file.create(file.path(tmp, "NAMESPACE"))
+
+  local_mocked_bindings(
+    readLines = function(f, ...) {
+      c('export("%<-%")', 'export("foo")', "export(bar)", "export(baz, qux)")
+    },
+    .package = "base"
+  )
+
+  local_mocked_bindings(
+    read_yaml = function(file, ...) {
+      list(
+        reference = list(contents = c("`%<-%`", '"foo"', "bar", "baz", "qux"))
+      )
+    },
+    .package = "yaml"
+  )
+
+  result <- check_pkgdown_reference(tmp)
+  expect_equal(result, character())
+})
+
+test_that("check_pkgdown_reference still reports truly missing non-syntactic names", {
+  tmp <- tempfile("pkg_test")
+  dir.create(tmp)
+  on.exit(unlink(tmp, recursive = TRUE))
+
+  file.create(file.path(tmp, "_pkgdown.yml"))
+  file.create(file.path(tmp, "NAMESPACE"))
+
+  local_mocked_bindings(
+    readLines = function(f, ...) c('export("%<-%")', "export(foo)"),
+    .package = "base"
+  )
+
+  local_mocked_bindings(
+    read_yaml = function(file, ...) {
+      list(reference = list(contents = c("foo")))
+    },
+    .package = "yaml"
+  )
+
+  result <- check_pkgdown_reference(tmp)
+  expect_equal(result, "%<-%")
+})
+
+test_that("check_pkgdown_reference supports pkgdown selection helpers", {
+  tmp <- tempfile("pkg_test")
+  dir.create(tmp)
+  on.exit(unlink(tmp, recursive = TRUE))
+
+  file.create(file.path(tmp, "_pkgdown.yml"))
+  file.create(file.path(tmp, "NAMESPACE"))
+
+  local_mocked_bindings(
+    readLines = function(f, ...) {
+      c(
+        "export(get_var_value)",
+        "export(get_wd)",
+        "export(use_url)",
+        "export(convert_pipe)",
+        "export(air_format)"
+      )
+    },
+    .package = "base"
+  )
+
+  local_mocked_bindings(
+    read_yaml = function(file, ...) {
+      list(
+        reference = list(
+          list(title = "Getters", contents = c('starts_with("get_")')),
+          list(
+            title = "Others",
+            contents = c(
+              'ends_with("_url")',
+              'contains("pipe")',
+              'matches("^air_")',
+              'all_of("convert_pipe")'
+            )
+          )
+        )
+      )
+    },
+    .package = "yaml"
+  )
+
+  result <- check_pkgdown_reference(tmp)
+  expect_equal(result, character())
+})
+
+test_that("check_pkgdown_reference treats entries prefixed with - as exclusions", {
+  tmp <- tempfile("pkg_test")
+  dir.create(tmp)
+  on.exit(unlink(tmp, recursive = TRUE))
+
+  file.create(file.path(tmp, "_pkgdown.yml"))
+  file.create(file.path(tmp, "NAMESPACE"))
+
+  local_mocked_bindings(
+    readLines = function(f, ...) c("export(foo)", "export(internal_fn)"),
+    .package = "base"
+  )
+
+  local_mocked_bindings(
+    read_yaml = function(file, ...) {
+      list(reference = list(contents = c("foo", "- internal_fn")))
+    },
+    .package = "yaml"
+  )
+
+  result <- check_pkgdown_reference(tmp)
+  expect_equal(result, character())
+})
+
+test_that("check_pkgdown_reference warns about unsupported selection helpers", {
+  tmp <- tempfile("pkg_test")
+  dir.create(tmp)
+  on.exit(unlink(tmp, recursive = TRUE))
+
+  file.create(file.path(tmp, "_pkgdown.yml"))
+  file.create(file.path(tmp, "NAMESPACE"))
+
+  local_mocked_bindings(
+    readLines = function(f, ...) c("export(foo)"),
+    .package = "base"
+  )
+
+  local_mocked_bindings(
+    read_yaml = function(file, ...) {
+      list(reference = list(contents = c('has_keyword("datasets")')))
+    },
+    .package = "yaml"
+  )
+
+  expect_warning(
+    result <- check_pkgdown_reference(tmp),
+    "has_keyword"
+  )
+  expect_equal(result, "foo")
+})

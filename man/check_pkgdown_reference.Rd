@@ -18,8 +18,17 @@ or \code{NULL} if \verb{_pkgdown.yml} does not exist. Prints a summary via \code
 Parses the \code{NAMESPACE} and \verb{_pkgdown.yml} (if present) and reports any
 exported functions that are missing from the pkgdown reference index.
 }
+\details{
+Names are compared after stripping surrounding quotes and backticks, so
+non-syntactic names (for example an operator written as \code{export("op")} in
+\code{NAMESPACE} and wrapped in backticks in \verb{_pkgdown.yml}) are matched
+correctly. Common pkgdown selection helpers (\code{starts_with()},
+\code{ends_with()}, \code{contains()}, \code{matches()}, \code{all_of()}, \code{any_of()} and
+\code{everything()}) are supported, and entries prefixed with \code{-} are treated as
+explicit exclusions, which are never reported as missing.
+}
 \examples{
-\dontrun{
+\donttest{
 dir <- tempdir()
 usethis::create_package(dir)
 usethis::proj_set(dir)

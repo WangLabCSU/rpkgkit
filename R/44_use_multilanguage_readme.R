@@ -53,7 +53,7 @@
 #' @export
 #'
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' dir <- tempdir()
 #' usethis::create_package(dir)
 #' use_multilanguage_readme(path = dir)
@@ -182,7 +182,7 @@ use_multilanguage_readme <- function(
 #' @export
 #'
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' # All 19 languages
 #' badge_translated_by_ai()
 #'

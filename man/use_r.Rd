@@ -48,7 +48,7 @@ placeholder are syntax rather than names, so they always count. A
 \code{DESCRIPTION} that already requires a higher version is never downgraded.
 }
 \examples{
-\dontrun{
+\donttest{
 tmpdir <- tempdir()
 usethis::create_package(path = tmpdir)
 use_r_v4.1.0(path = tmpdir)

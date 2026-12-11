@@ -94,7 +94,7 @@ if (!result$valid) {
   print(result$warnings)
 }
 }
-\dontrun{
+\donttest{
 temp <- tempdir()
 usethis::create_package(temp)
 file.create(file.path(temp, "NEWS.md"))
@@ -106,7 +106,7 @@ news_md_show(version = "latest", path = temp)
 # Show last 3 versions
 news_md_show(max_versions = 3, path = temp)
 }
-\dontrun{
+\donttest{
 temp <- tempdir()
 usethis::create_package(temp)
 file.create(file.path(temp, "NEWS.md"))
