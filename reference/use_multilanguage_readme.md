@@ -84,12 +84,50 @@ Unrecognised codes are used verbatim as badge labels.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
+# \donttest{
 dir <- tempdir()
 usethis::create_package(dir)
+#> ✔ Setting active project to "/tmp/RtmpxA2PwQ".
+#> ℹ Leaving DESCRIPTION unchanged.
+#> Package: RtmpxA2PwQ
+#> Title: What the Package Does (One Line, Title Case)
+#> Version: 0.0.0.9000
+#> Authors@R (parsed):
+#>     * First Last <first.last@example.com> [aut, cre]
+#> Description: What the package does (one paragraph).
+#> License: `use_mit_license()`, `use_gpl3_license()` or friends to
+#>     pick a license
+#> Config/roxygen2/version: 8.1.2
+#> Encoding: UTF-8
+#> Roxygen: list(markdown = TRUE)
+#> ✔ Setting active project to "/tmp/RtmpxA2PwQ".
 use_multilanguage_readme(path = dir)
+#> ✔ Created /tmp/RtmpxA2PwQ/inst/translations/README.zh-cn.md.
+#> ✔ Created /tmp/RtmpxA2PwQ/inst/translations/README.es.md.
+#> ✔ Created /tmp/RtmpxA2PwQ/inst/translations/README.fr.md.
+#> ✔ Created /tmp/RtmpxA2PwQ/inst/translations/README.ar.md.
+#> ✔ Created /tmp/RtmpxA2PwQ/inst/translations/README.ru.md.
+#> ✔ Created 5 README translation files in inst/translations.
+#> ☐ Consider pasting the following badges into your main README.md:
+#> 
+#> [![简体中文](https://img.shields.io/badge/README-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-blue)](inst/translations/README.zh-cn.md)
+#> [![Español](https://img.shields.io/badge/README-Espa%C3%B1ol-blue)](inst/translations/README.es.md)
+#> [![Français](https://img.shields.io/badge/README-Fran%C3%A7ais-blue)](inst/translations/README.fr.md)
+#> [![العربية](https://img.shields.io/badge/README-%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9-blue)](inst/translations/README.ar.md)
+#> [![Русский](https://img.shields.io/badge/README-%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-blue)](inst/translations/README.ru.md)
+#> 
 
 # Custom languages
 use_multilanguage_readme(c("de", "ja", "ko"), path = dir)
-} # }
+#> ✔ Created /tmp/RtmpxA2PwQ/inst/translations/README.de.md.
+#> ✔ Created /tmp/RtmpxA2PwQ/inst/translations/README.ja.md.
+#> ✔ Created /tmp/RtmpxA2PwQ/inst/translations/README.ko.md.
+#> ✔ Created 3 README translation files in inst/translations.
+#> ☐ Consider pasting the following badges into your main README.md:
+#> 
+#> [![Deutsch](https://img.shields.io/badge/README-Deutsch-blue)](inst/translations/README.de.md)
+#> [![日本語](https://img.shields.io/badge/README-%E6%97%A5%E6%9C%AC%E8%AA%9E-blue)](inst/translations/README.ja.md)
+#> [![한국어](https://img.shields.io/badge/README-%ED%95%9C%EA%B5%AD%EC%96%B4-blue)](inst/translations/README.ko.md)
+#> 
+# }
 ```

@@ -61,6 +61,7 @@ Invisibly returns the path to the created file.
 ``` r
 # \donttest{
 create_standalone("my_utils", path = tempdir())
-#> ✔ Created standalone file: /tmp/RtmpPMChXK/standalone-my_utils.R
+#> Warning: running command ''git' -C /tmp/RtmpxA2PwQ remote get-url origin' had status 128
+#> ✔ Created standalone file: /tmp/RtmpxA2PwQ/R/standalone-my_utils.R
 # }
 ```

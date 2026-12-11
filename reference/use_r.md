@@ -68,10 +68,27 @@ when nothing requires a recent R. `use_r_v4.1.0()` invisibly returns
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
+# \donttest{
 tmpdir <- tempdir()
 usethis::create_package(path = tmpdir)
+#> ✔ Setting active project to "/tmp/RtmpxA2PwQ".
+#> ℹ Leaving DESCRIPTION unchanged.
+#> Package: RtmpxA2PwQ
+#> Title: What the Package Does (One Line, Title Case)
+#> Version: 0.0.0.9000
+#> Authors@R (parsed):
+#>     * First Last <first.last@example.com> [aut, cre]
+#> Description: What the package does (one paragraph).
+#> License: `use_mit_license()`, `use_gpl3_license()` or friends to
+#>     pick a license
+#> Config/roxygen2/version: 8.1.2
+#> Encoding: UTF-8
+#> Roxygen: list(markdown = TRUE)
+#> ✔ Setting active project to "/tmp/RtmpxA2PwQ".
 use_r_v4.1.0(path = tmpdir)
+#> ✔ Adding R to Depends field in DESCRIPTION.
 use_r(path = tmpdir)
-} # }
+#> ℹ Detected base R features that require R >= 4.1.0:
+#> • `|>` (native pipe) requires R >= 4.1.0; 1 use in 1 file, first at R/foo.R:1.
+# }
 ```

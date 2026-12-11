@@ -75,10 +75,34 @@ or declares no literal version (for example `version.workspace = true`).
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
+# \donttest{
 temp <- tempdir()
 usethis::create_package(temp)
+#> ✔ Setting active project to "/tmp/RtmpxA2PwQ".
+#> ℹ Leaving DESCRIPTION unchanged.
+#> Package: RtmpxA2PwQ
+#> Title: What the Package Does (One Line, Title Case)
+#> Version: 0.0.0.9000
+#> Authors@R (parsed):
+#>     * First Last <first.last@example.com> [aut, cre]
+#> Description: What the package does (one paragraph).
+#> License: `use_mit_license()`, `use_gpl3_license()` or friends to
+#>     pick a license
+#> Config/roxygen2/version: 8.1.2
+#> Encoding: UTF-8
+#> Roxygen: list(markdown = TRUE)
+#> ✔ Setting active project to "/tmp/RtmpxA2PwQ".
 use_workflow_version_update(temp)
+#> ✔ Created workflow: /tmp/RtmpxA2PwQ/.github/workflows/version_update.yml
+#> → It triggers on push to "main/master" and via workflow_dispatch. Version bump
+#>   is inferred from commit messages or manual input.
+#> ☐ It is recommended to add a devel version badge to your README.md via
+#> `badger::badge_devel(color = "blue")`
 use_workflow_version_update(temp, overwrite = TRUE)
-} # }
+#> ✔ Created workflow: /tmp/RtmpxA2PwQ/.github/workflows/version_update.yml
+#> → It triggers on push to "main/master" and via workflow_dispatch. Version bump
+#>   is inferred from commit messages or manual input.
+#> ☐ It is recommended to add a devel version badge to your README.md via
+#> `badger::badge_devel(color = "blue")`
+# }
 ```

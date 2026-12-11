@@ -111,25 +111,44 @@ extra spaces, but it has to be the only thing on its line: a trailing
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
+# \donttest{
 # --- Single file ---
 temp <- tempfile(fileext = ".R")
 writeLines("tmp <- seq_len(10)", temp)
 convert_int_literals(temp)
+#> ✔ Added explicit integer suffixes in /tmp/RtmpxA2PwQ/file25e0147c9050.R
 readLines(temp)
+#> [1] "tmp <- seq_len(10L)"
 # "tmp <- seq_len(10L)"
 
 # --- Opting a line out ---
 writeLines(c("# rpkgkit: not int", "y <- 2^31"), temp)
 convert_int_literals(temp)
+#> ℹ No integer literals to convert in /tmp/RtmpxA2PwQ/file25e0147c9050.R
 readLines(temp)
+#> [1] "# rpkgkit: not int" "y <- 2^31"         
 # "# rpkgkit: not int" "y <- 2^31"
 
 # --- Entire package ---
 tmp_pkg <- tempdir()
 usethis::create_package(tmp_pkg, open = FALSE)
+#> ✔ Setting active project to "/tmp/RtmpxA2PwQ".
+#> Package: RtmpxA2PwQ
+#> Title: What the Package Does (One Line, Title Case)
+#> Version: 0.0.0.9000
+#> Authors@R (parsed):
+#>     * First Last <first.last@example.com> [aut, cre]
+#> Description: What the package does (one paragraph).
+#> License: `use_mit_license()`, `use_gpl3_license()` or friends to
+#>     pick a license
+#> Config/roxygen2/version: 8.1.2
+#> Encoding: UTF-8
+#> Roxygen: list(markdown = TRUE)
+#> ✔ Setting active project to "/tmp/RtmpxA2PwQ".
 writeLines("foo <- seq_len(42)", file.path(tmp_pkg, "R/foo.R"))
 package_convert_int_literals(tmp_pkg)
+#> ✔ Processed 1 file, updated 1
 readLines(file.path(tmp_pkg, "R/foo.R"))
-} # }
+#> [1] "foo <- seq_len(42L)"
+# }
 ```

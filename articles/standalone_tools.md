@@ -234,11 +234,11 @@ Create a local standalone file with a standard metadata header:
 ``` r
 
 library(rpkgkit)
-#> ✔ rpkgkit v0.2.0 loaded [2 ms]
+#> ✔ rpkgkit v0.2.1 loaded [2 ms]
 dir <- file.path(tempdir(), "R")
 dir.create(dir, recursive = TRUE)
 create_standalone("foo", path = dir, open = FALSE)
-#> ✔ Created standalone file: /tmp/RtmpXzutGS/R/standalone-foo.R
+#> ✔ Created standalone file: /tmp/RtmpLLpSRt/R/standalone-foo.R
 ```
 
 ### Validate the standalone file layout
@@ -277,7 +277,7 @@ After editing standalone files, refresh their `last-updated` field:
 ``` r
 
 update_time_in_standalone(path = file.path(dir, "standalone-foo.R"))
-#> ✔ Updated last-updated to "2026-12-10" in 1 file.
+#> ✔ Updated last-updated to "2026-12-11" in 1 file.
 ```
 
 Add a dated changelog entry to one or more standalone files:
@@ -288,5 +288,5 @@ add_changelog_in_standalone(
   path = file.path(dir, "standalone-foo.R"),
   "Added foo function"
 )
-#> ✔ Added changelog entry (2026-12-10) for /tmp/RtmpXzutGS/R/standalone-foo.R.
+#> ✔ Added changelog entry (2026-12-11) for /tmp/RtmpLLpSRt/R/standalone-foo.R.
 ```

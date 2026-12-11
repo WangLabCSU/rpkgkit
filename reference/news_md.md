@@ -130,32 +130,78 @@ if (!result$valid) {
   print(result$warnings)
 }
 } # }
-if (FALSE) { # \dontrun{
+# \donttest{
 temp <- tempdir()
 usethis::create_package(temp)
+#> ✔ Setting active project to "/tmp/RtmpxA2PwQ".
+#> Package: RtmpxA2PwQ
+#> Title: What the Package Does (One Line, Title Case)
+#> Version: 0.0.0.9000
+#> Authors@R (parsed):
+#>     * First Last <first.last@example.com> [aut, cre]
+#> Description: What the package does (one paragraph).
+#> License: `use_mit_license()`, `use_gpl3_license()` or friends to
+#>     pick a license
+#> Config/roxygen2/version: 8.1.2
+#> Encoding: UTF-8
+#> Roxygen: list(markdown = TRUE)
+#> ✔ Setting active project to "/tmp/RtmpxA2PwQ".
 file.create(file.path(temp, "NEWS.md"))
+#> [1] TRUE
 news_md_add_entry("Added `foo()`", path = temp)
+#> ✔ Added 1 entry to /tmp/RtmpxA2PwQ/NEWS.md
+#> → Version: 0.0.0.9000, Category: NEW FEATURES
 
 # Show latest version news
 news_md_show(version = "latest", path = temp)
+#> # RtmpxA2PwQ 0.0.0.9000 (2026-12-11)
+#> 
+#> ## NEW FEATURES
+#> 
+#> * Added `foo()`
+#> 
 
 # Show last 3 versions
 news_md_show(max_versions = 3, path = temp)
-} # }
-if (FALSE) { # \dontrun{
+#> # RtmpxA2PwQ 0.0.0.9000 (2026-12-11)
+#> 
+#> ## NEW FEATURES
+#> 
+#> * Added `foo()`
+#> 
+# }
+# \donttest{
 temp <- tempdir()
 usethis::create_package(temp)
+#> ✔ Setting active project to "/tmp/RtmpxA2PwQ".
+#> Package: RtmpxA2PwQ
+#> Title: What the Package Does (One Line, Title Case)
+#> Version: 0.0.0.9000
+#> Authors@R (parsed):
+#>     * First Last <first.last@example.com> [aut, cre]
+#> Description: What the package does (one paragraph).
+#> License: `use_mit_license()`, `use_gpl3_license()` or friends to
+#>     pick a license
+#> Config/roxygen2/version: 8.1.2
+#> Encoding: UTF-8
+#> Roxygen: list(markdown = TRUE)
+#> ✔ Setting active project to "/tmp/RtmpxA2PwQ".
 file.create(file.path(temp, "NEWS.md"))
+#> [1] TRUE
 # Add a bug fix entry
 news_md_add_entry("Fixed issue with parsing large files.",
                   category = "BUG FIXES",
                   contributor = "johndoe",
                   path = temp)
+#> ✔ Added 1 entry to /tmp/RtmpxA2PwQ/NEWS.md
+#> → Version: 0.0.0.9000, Category: BUG FIXES
 
 # Add a new feature with specific version
 news_md_add_entry("Added new function for data validation.",
                   version = "1.2.0",
                   category = "NEW FEATURES",
                   path = temp)
-} # }
+#> ✔ Added 1 entry to /tmp/RtmpxA2PwQ/NEWS.md
+#> → Version: 1.2.0, Category: NEW FEATURES
+# }
 ```

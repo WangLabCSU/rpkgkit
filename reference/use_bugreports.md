@@ -40,12 +40,26 @@ Invisibly returns the URL that was written.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
+# \donttest{
 tmpdir <- tempdir()
 usethis::create_package(path = tmpdir)
+#> ✔ Setting active project to "/tmp/RtmpxA2PwQ".
+#> Package: RtmpxA2PwQ
+#> Title: What the Package Does (One Line, Title Case)
+#> Version: 0.0.0.9000
+#> Authors@R (parsed):
+#>     * First Last <first.last@example.com> [aut, cre]
+#> Description: What the package does (one paragraph).
+#> License: `use_mit_license()`, `use_gpl3_license()` or friends to
+#>     pick a license
+#> Config/roxygen2/version: 8.1.2
+#> Encoding: UTF-8
+#> Roxygen: list(markdown = TRUE)
+#> ✔ Setting active project to "/tmp/RtmpxA2PwQ".
 use_bugreports(
   url = "https://github.com/WangLabCSU/rpkgkit/issues",
   path = tmpdir
 )
-} # }
+#> ✔ Setting BugReports field to <https://github.com/WangLabCSU/rpkgkit/issues>.
+# }
 ```

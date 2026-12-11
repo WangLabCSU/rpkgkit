@@ -55,10 +55,32 @@ The template used here follows the official `extendr` CI:
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
+# \donttest{
 temp <- tempdir()
 usethis::create_package(temp)
+#> ✔ Setting active project to "/tmp/RtmpxA2PwQ".
+#> ℹ Leaving DESCRIPTION unchanged.
+#> Package: RtmpxA2PwQ
+#> Title: What the Package Does (One Line, Title Case)
+#> Version: 0.0.0.9000
+#> Authors@R (parsed):
+#>     * First Last <first.last@example.com> [aut, cre]
+#> Description: What the package does (one paragraph).
+#> License: `use_mit_license()`, `use_gpl3_license()` or friends to
+#>     pick a license
+#> Config/roxygen2/version: 8.1.2
+#> Encoding: UTF-8
+#> Roxygen: list(markdown = TRUE)
+#> ✔ Setting active project to "/tmp/RtmpxA2PwQ".
 use_workflow_rust_compatible_check(temp)
+#> ✔ Created workflow: /tmp/RtmpxA2PwQ/.github/workflows/R-CMD-check.yaml
+#> → It triggers on push to "main" and on pull requests targeting "main".
+#> → Rust crates are compiled with a pinned toolchain and the
+#>   "x86_64-pc-windows-gnu" target on Windows, so they link against Rtools.
 use_workflow_rust_compatible_check(temp, overwrite = TRUE)
-} # }
+#> ✔ Created workflow: /tmp/RtmpxA2PwQ/.github/workflows/R-CMD-check.yaml
+#> → It triggers on push to "main" and on pull requests targeting "main".
+#> → Rust crates are compiled with a pinned toolchain and the
+#>   "x86_64-pc-windows-gnu" target on Windows, so they link against Rtools.
+# }
 ```
